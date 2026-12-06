@@ -8,17 +8,20 @@ on:
     - cron: "0 4 * * 1"   # weekly full refresh, Monday 04:00 UTC
   workflow_dispatch:
 
-# a newer push supersedes a running build; also keeps runs from sharing QLever's per-IP query budget
+# one run per ref at a time, which also keeps runs from sharing QLever's per-IP query budget. A newer PR push
+# cancels the running PR build; on main a push waits instead, so it never kills a live ingest-and-publish run.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # a live run can wait on QLever's hourly query budget (600s per hour per client) more than once
+    timeout-minutes: 360
     env:
       EBK_DATA_DIR: ${{ github.workspace }}/data
+      PYTHONUNBUFFERED: "1"  # stream ingest progress to the live log instead of buffering it
       LIVE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
       HAS_R2_KEYS: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
     steps:
