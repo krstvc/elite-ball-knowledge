@@ -57,20 +57,26 @@ class DeadlineReached(Exception):
 
 
 def download(req: urllib.request.Request, path: pathlib.Path, attempts: int = 5, deadline: float | None = None) -> None:
-    # public endpoint: back off on rate limits (429) and transient server errors
-    for attempt in range(attempts):
+    # Public endpoint: back off on rate limits (429) and transient server errors. With a deadline, rate limits
+    # are retried until it: after a ~40 min budget wait QLever can answer 429 with a few seconds' Retry-After
+    # several times in a row, which used up 5 attempts in CI.
+    attempt = 0
+    while True:
         try:
             with urllib.request.urlopen(req, timeout=1800) as resp, open(path, "wb") as f:
                 shutil.copyfileobj(resp, f)
             return
         except urllib.error.HTTPError as e:
-            if e.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
+            retry_forever = e.code == 429 and deadline is not None
+            if e.code not in (429, 500, 502, 503, 504) or (attempt >= attempts - 1 and not retry_forever):
                 raise
-            wait = int(e.headers.get("Retry-After") or 0) or 15 * 2**attempt
-            log.warning("HTTP %s (attempt %d/%d), retrying in %ds", e.code, attempt + 1, attempts, wait)
+            # honour Retry-After, but never below an exponential backoff (capped at 8 min)
+            wait = max(int(e.headers.get("Retry-After") or 0), 15 * 2 ** min(attempt, 5))
+            log.warning("HTTP %s (attempt %d), retrying in %ds", e.code, attempt + 1, wait)
             if deadline is not None and time.monotonic() + wait > deadline:
                 raise DeadlineReached from e
             time.sleep(wait)
+            attempt += 1
 
 
 def snapshots(entity: str) -> list[pathlib.Path]:
