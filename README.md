@@ -8,13 +8,25 @@ Elite ball knowledge: a football knowledge base for building football games and 
 
 ## Run
 
+Quick start on the committed sample (~4k famous people, no network needed):
+
 ```bash
 uv sync
-uv run python ingest/wikidata.py --min-sitelinks 40   # sample: ~4k famous people, ~40s. Drop the flag for all ~400k.
+mkdir -p data && cp -R fixtures/bronze data/
 cd dbt && uv run dbt build --profiles-dir .
 ```
 
-Then query `data/warehouse.duckdb`, schema `gold`.
+Then query `data/warehouse.duckdb`, schema `gold`. Set `EBK_DATA_DIR` to keep data somewhere other than `data/`.
+
+Fresh data from Wikidata (paged through the public QLever endpoint, which allows 30s of query time per minute):
+
+```bash
+uv run python ingest/wikidata.py --min-sitelinks 40   # famous-people sample, ~3 min
+uv run python ingest/wikidata.py                      # everyone, ~400k people
+uv run python -m unittest discover -s ingest          # ingest tests
+```
+
+CI builds the committed sample on every push and PR, and the full live dataset weekly.
 
 ## Gold models
 

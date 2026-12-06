@@ -4,13 +4,14 @@
     uv run python ingest/wikidata.py --min-sitelinks 40   # small, famous-only sample (dev/CI)
     uv run python ingest/wikidata.py --only person team
 
-Output: $FKB_DATA_DIR/bronze/wikidata/<entity>/load_date=YYYY-MM-DD/data.parquet
+Output: $EBK_DATA_DIR/bronze/wikidata/<entity>/load_date=YYYY-MM-DD/data.parquet
 """
 
 import argparse
 import datetime as dt
 import os
 import pathlib
+import re
 import shutil
 import tempfile
 import time
@@ -22,7 +23,10 @@ import duckdb
 
 ENDPOINT = "https://qlever.dev/api/wikidata"  # QLever: no WDQS 60s timeout, handles full-universe queries
 QUERIES = pathlib.Path(__file__).parent / "queries" / "wikidata"
-DATA_DIR = pathlib.Path(os.environ.get("FKB_DATA_DIR", pathlib.Path(__file__).parents[1] / "data"))
+PAGE = 200_000  # ~12s per page on QLever once the result is cached
+# explicit RFC 4180 dialect: sniffing a page with no quoted values would split later descriptions on commas
+CSV_OPTS = "all_varchar=true, header=true, strict_mode=true, delim=',', quote='\"', escape='\"'"
+DATA_DIR = pathlib.Path(os.environ.get("EBK_DATA_DIR", pathlib.Path(__file__).parents[1] / "data"))
 
 PREFIXES = """
 PREFIX wd: <http://www.wikidata.org/entity/>
@@ -55,31 +59,36 @@ def download(req: urllib.request.Request, path: pathlib.Path, attempts: int = 5)
 
 
 def fetch(entity: str, min_sitelinks: int, load_date: str) -> int:
-    template = PREFIXES + (QUERIES / f"{entity}.rq").read_text().replace("$MIN_SITELINKS", str(min_sitelinks))
+    query = PREFIXES + (QUERIES / f"{entity}.rq").read_text().replace("$MIN_SITELINKS", str(min_sitelinks))
+    # sort by every selected column so LIMIT/OFFSET pages tile one cached result exactly
+    order_by = re.search(r"SELECT (?:DISTINCT )?(.+?) WHERE", query).group(1)
     out_dir = DATA_DIR / "bronze" / "wikidata" / entity / f"load_date={load_date}"
+    con = duckdb.connect()
     with tempfile.TemporaryDirectory() as tmp:
-        # Public QLever allows 30s of query time per 60s per IP and cuts streams that exceed it,
-        # so split by the person QID's last digit and pause as long as each chunk took.
-        csvs = []
-        for digit in "0123456789":
+        # Public QLever allows 30s of query time per 60s per IP and silently cuts streams that run longer.
+        # So: page through the cached result, pause as long as each page took, and use offset = rows received
+        # so far, so a page cut at a line break is re-requested from where it stopped. A mid-line cut fails
+        # the strict parse below.
+        csvs, rows = [], 0
+        while True:
             req = urllib.request.Request(
                 ENDPOINT,
-                data=urllib.parse.urlencode({"query": template.replace("$CHUNK", digit)}).encode(),
+                data=urllib.parse.urlencode({"query": f"{query}\nORDER BY {order_by}\nLIMIT {PAGE} OFFSET {rows}"}).encode(),
                 headers={"Accept": "text/csv", "User-Agent": "elite-ball-knowledge-ingest/0.1"},
             )
-            csvs.append(str(pathlib.Path(tmp) / f"{digit}.csv"))
+            path = str(pathlib.Path(tmp) / f"{len(csvs)}.csv")
             started = time.monotonic()
-            download(req, pathlib.Path(csvs[-1]))
+            download(req, pathlib.Path(path))
             time.sleep(time.monotonic() - started)
-        # shortcut: a stream cut exactly at a line break would pass this strict parse unnoticed; add a per-chunk
-        # count query (or self-host QLever / use dumps) if row counts ever look short.
-        src = f"read_csv({csvs}, all_varchar=true, header=true, strict_mode=true)"
-        con = duckdb.connect()
-        rows = con.sql(f"select count(*) from {src}").fetchall()[0][0]
+            page_rows = con.sql(f"select count(*) from read_csv('{path}', {CSV_OPTS})").fetchall()[0][0]
+            if page_rows == 0:
+                break
+            csvs.append(path)
+            rows += page_rows
         if rows == 0:
             raise RuntimeError(f"{entity}: query returned 0 rows, refusing to land an empty snapshot")
         out_dir.mkdir(parents=True, exist_ok=True)
-        con.sql(f"copy (select * from {src}) to '{out_dir / 'data.parquet'}' (format parquet)")
+        con.sql(f"copy (select * from read_csv({csvs}, {CSV_OPTS})) to '{out_dir / 'data.parquet'}' (format parquet)")
     return rows
 
 

@@ -2,7 +2,7 @@
 SELECT DISTINCT ?person ?property ?country WHERE {
   VALUES ?occupation { wd:Q937857 wd:Q628099 }
   ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
-  FILTER(?sitelinks >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+  FILTER(?sitelinks >= $MIN_SITELINKS)
   VALUES (?property ?pd) { ("P27" wdt:P27) ("P1532" wdt:P1532) }
   ?person ?pd ?country .
 }
