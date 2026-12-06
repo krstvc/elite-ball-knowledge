@@ -89,3 +89,111 @@ models:
       - {name: fact_type, data_type: varchar, data_tests: [not_null]}
       - {name: value, data_type: varchar}
       - {name: value_id, data_type: varchar}
+
+  - name: dim_competition
+    description: Competitions with match data. has_standings = a league table can be computed from results alone.
+    columns:
+      - {name: competition_id, data_type: varchar, data_tests: [unique, not_null], description: "openfootball code, e.g. en.1, worldcup"}
+      - {name: name, data_type: varchar}
+      - {name: kind, data_type: varchar, description: league or cup}
+      - {name: team_kind, data_type: varchar, description: club or national}
+      - {name: tier, data_type: integer}
+      - {name: nation_ids, data_type: "varchar[]", description: Countries whose teams play in it; empty for international competitions}
+      - {name: has_standings, data_type: boolean}
+
+  - name: fct_match
+    description: "One row per match, scheduled ones included (is_played = false). Scores: ftN full time, etN after extra time, penN shoot-out; teamN_score = after extra time if played."
+    columns:
+      - {name: match_id, data_type: varchar, data_tests: [unique, not_null]}
+      - {name: competition_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_competition'), field: competition_id}}}]}
+      - {name: season, data_type: varchar, description: "As the source names it: 2024-25, or 2025 for calendar-year leagues and tournaments"}
+      - {name: season_start_year, data_type: integer}
+      - {name: round, data_type: varchar}
+      - {name: group_name, data_type: varchar}
+      - {name: match_date, data_type: date}
+      - {name: kickoff_time, data_type: varchar}
+      - {name: team1_id, data_type: varchar, data_tests: [{relationships: {arguments: {to: ref('dim_team'), field: team_id}}}]}
+      - {name: team2_id, data_type: varchar, data_tests: [{relationships: {arguments: {to: ref('dim_team'), field: team_id}}}]}
+      - {name: team1_name, data_type: varchar, description: Name as the source writes it}
+      - {name: team2_name, data_type: varchar}
+      - {name: team1_score, data_type: integer}
+      - {name: team2_score, data_type: integer}
+      - {name: ht1, data_type: integer}
+      - {name: ht2, data_type: integer}
+      - {name: ft1, data_type: integer}
+      - {name: ft2, data_type: integer}
+      - {name: et1, data_type: integer}
+      - {name: et2, data_type: integer}
+      - {name: pen1, data_type: integer}
+      - {name: pen2, data_type: integer}
+      - {name: is_played, data_type: boolean}
+      - {name: winner_side, data_type: integer, data_tests: [{accepted_values: {arguments: {values: [0, 1, 2]}}}], description: "1 or 2 (shoot-outs count), 0 = draw, null = not played"}
+      - {name: venue, data_type: varchar}
+      - {name: attendance, data_type: integer}
+
+  - name: fct_match_goal
+    columns:
+      - {name: goal_id, data_type: varchar, data_tests: [unique, not_null]}
+      - {name: match_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('fct_match'), field: match_id}}}]}
+      - {name: team_side, data_type: integer}
+      - {name: team_id, data_type: varchar, description: Team credited with the goal}
+      - {name: scorer_team_id, data_type: varchar, description: Scorer's own team (the opponent for an own goal)}
+      - {name: scorer_name, data_type: varchar}
+      - {name: scorer_id, data_type: varchar, data_tests: [{relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
+      - {name: scorer_match_method, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [exact, initial, surname, one_name, name_only, ambiguous, unresolved]}}}]}
+      - {name: minute, data_type: varchar, description: "As written, e.g. 90+4"}
+      - {name: minute_int, data_type: integer}
+      - {name: stoppage_minute, data_type: integer}
+      - {name: is_penalty, data_type: boolean}
+      - {name: is_own_goal, data_type: boolean}
+
+  - name: fct_match_lineup
+    description: Players named in a match squad (starters and bench), where the source has lineups.
+    columns:
+      - {name: match_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('fct_match'), field: match_id}}}]}
+      - {name: team_side, data_type: integer}
+      - {name: team_id, data_type: varchar}
+      - {name: player_name, data_type: varchar}
+      - {name: person_id, data_type: varchar, data_tests: [{relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
+      - {name: match_method, data_type: varchar}
+      - {name: role, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [starter, bench]}}}]}
+      - {name: is_captain, data_type: boolean}
+
+  - name: fct_standing
+    description: League tables computed from results (see shortcut note in the model about deductions and tie-breaks).
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [competition_id, season, team_name]}
+    columns:
+      - {name: competition_id, data_type: varchar}
+      - {name: season, data_type: varchar}
+      - {name: position, data_type: integer}
+      - {name: team_id, data_type: varchar}
+      - {name: team_name, data_type: varchar}
+      - {name: played, data_type: integer}
+      - {name: won, data_type: integer}
+      - {name: drawn, data_type: integer}
+      - {name: lost, data_type: integer}
+      - {name: goals_for, data_type: integer}
+      - {name: goals_against, data_type: integer}
+      - {name: goal_difference, data_type: integer}
+      - {name: points, data_type: integer}
+
+  - name: coverage
+    description: Per competition season, how much match data exists and how much of it is linked to people and teams.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [competition_id, season]}
+    columns:
+      - {name: competition_id, data_type: varchar}
+      - {name: season, data_type: varchar}
+      - {name: first_match_date, data_type: date}
+      - {name: last_match_date, data_type: date}
+      - {name: matches, data_type: integer}
+      - {name: matches_played, data_type: integer}
+      - {name: pct_teams_resolved, data_type: double}
+      - {name: matches_with_goals, data_type: integer}
+      - {name: goals, data_type: integer}
+      - {name: pct_scorers_resolved, data_type: double}
+      - {name: matches_with_lineups, data_type: integer}
+      - {name: pct_lineup_players_resolved, data_type: double}

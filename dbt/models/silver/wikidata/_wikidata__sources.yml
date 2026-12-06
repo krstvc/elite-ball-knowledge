@@ -14,3 +14,4 @@ sources:
       - name: person_position
       - name: person_relation
       - name: person_fact
+      - name: team_alias

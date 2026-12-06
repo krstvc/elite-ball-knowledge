@@ -1,0 +1,49 @@
+competition_id,name,kind,team_kind,tier,nation_ids,standings
+ar.1,Argentine Primera División,league,club,1,Q414,none
+at.1,Austrian Bundesliga,league,club,1,Q40,none
+at.2,Austrian 2. Liga,league,club,2,Q40,simple
+at.cup,Austrian Cup,cup,club,,Q40,none
+au.1,A-League Men,league,club,1,Q408,simple
+be.1,Belgian Pro League,league,club,1,Q31,none
+br.1,Campeonato Brasileiro Série A,league,club,1,Q155,simple
+br.2,Campeonato Brasileiro Série B,league,club,2,Q155,simple
+ch.1,Swiss Super League,league,club,1,Q39,simple
+ch.2,Swiss Challenge League,league,club,2,Q39,simple
+cn.1,Chinese Super League,league,club,1,Q148,simple
+co.1,Categoría Primera A,league,club,1,Q739,none
+copa.l,Copa Libertadores,cup,club,,,none
+cz.1,Czech First League,league,club,1,Q213,none
+de.1,Bundesliga,league,club,1,Q183 Q16957,simple
+de.2,2. Bundesliga,league,club,2,Q183 Q16957,simple
+de.3,3. Liga,league,club,3,Q183 Q16957,simple
+de.cup,DFB-Pokal,cup,club,,Q183 Q16957,none
+dz.1,Algerian Ligue Professionnelle 1,league,club,1,Q262,simple
+eg.1,Egyptian Premier League,league,club,1,Q79,none
+en.1,Premier League,league,club,1,Q145 Q21 Q25,simple
+en.2,EFL Championship,league,club,2,Q145 Q21 Q25,simple
+en.3,EFL League One,league,club,3,Q145 Q21 Q25,simple
+en.4,EFL League Two,league,club,4,Q145 Q21 Q25,simple
+es.1,La Liga,league,club,1,Q29,simple
+es.2,Segunda División,league,club,2,Q29,simple
+fr.1,Ligue 1,league,club,1,Q142,simple
+fr.2,Ligue 2,league,club,2,Q142,simple
+gr.1,Super League Greece,league,club,1,Q41,none
+hu.1,Nemzeti Bajnokság I,league,club,1,Q28,simple
+it.1,Serie A,league,club,1,Q38,simple
+it.2,Serie B,league,club,2,Q38,simple
+jp.1,J1 League,league,club,1,Q17,simple
+ma.1,Botola Pro,league,club,1,Q1028,simple
+mls,Major League Soccer,league,club,1,Q30 Q16,none
+mx.1,Liga MX,league,club,1,Q96,none
+nl.1,Eredivisie,league,club,1,Q29999 Q55,simple
+pt.1,Primeira Liga,league,club,1,Q45,simple
+ru.1,Russian Premier League,league,club,1,Q159,simple
+ru.2,Russian First League,league,club,2,Q159,simple
+sco.1,Scottish Premiership,league,club,1,Q145 Q22,none
+tr.1,Süper Lig,league,club,1,Q43,simple
+tr.2,TFF First League,league,club,2,Q43,simple
+uefa.cl,UEFA Champions League,cup,club,,,none
+clubworldcup,FIFA Club World Cup,cup,club,,,none
+worldcup,FIFA World Cup,cup,national,,,none
+worldcup.quali_playoffs,FIFA World Cup qualification play-offs,cup,national,,,none
+euro,UEFA European Championship,cup,national,,,none

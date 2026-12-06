@@ -26,10 +26,11 @@ jobs:
       - run: uv sync --frozen
       - name: Ingest unit tests
         run: uv run python -m unittest discover -s ingest
-      - name: Load bronze (live Wikidata on schedule/dispatch, committed sample otherwise)
+      - name: Load bronze (live Wikidata + openfootball on schedule/dispatch, committed sample otherwise)
         run: |
           if [ "$LIVE" = "true" ]; then
             uv run python ingest/wikidata.py
+            uv run python ingest/openfootball.py
           else
             mkdir -p data && cp -R fixtures/bronze data/
           fi

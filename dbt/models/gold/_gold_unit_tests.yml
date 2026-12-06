@@ -24,19 +24,15 @@ unit_tests:
   - name: teammates_need_overlap
     model: fct_teammate_pair
     given:
-      - input: ref('fct_career_spell')
+      - input: ref('int_career_spell_span')
         rows:
           # a and b overlap by year at t1; c joined t1 after a left (exact dates) -> not teammates
-          - {person_id: a, team_id: t1, team_type: club, start_date: 2004-07-01, start_precision: 11, start_year: 2004, end_date: 2008-06-30, end_precision: 11, end_year: 2008}
-          - {person_id: b, team_id: t1, team_type: club, start_date: 2007-01-01, start_precision: 9, start_year: 2007, end_date: 2010-01-01, end_precision: 9, end_year: 2010}
-          - {person_id: c, team_id: t1, team_type: club, start_date: 2008-07-01, start_precision: 11, start_year: 2008, end_date: 2012-06-30, end_precision: 11, end_year: 2012}
-          - {person_id: d, team_id: t2, team_type: club, start_date: 2005-01-01, start_precision: 9, start_year: 2005, end_date: null, end_precision: null, end_year: null}
-      - input: ref('dim_person')
+          - {person_id: a, team_id: t1, start_date: 2004-07-01, end_date: 2008-06-30, start_year: 2004, end_year_effective: 2008, is_precise: true}
+          - {person_id: b, team_id: t1, start_date: 2007-01-01, end_date: 2010-01-01, start_year: 2007, end_year_effective: 2010, is_precise: false}
+          - {person_id: c, team_id: t1, start_date: 2008-07-01, end_date: 2012-06-30, start_year: 2008, end_year_effective: 2012, is_precise: true}
+      - input: ref('dim_team')
         rows:
-          - {person_id: a, death_date: null}
-          - {person_id: b, death_date: null}
-          - {person_id: c, death_date: null}
-          - {person_id: d, death_date: null}
+          - {team_id: t1, team_type: club}
     expect:
       rows:
         - {person_id: a, teammate_id: b, team_id: t1, overlap_from_year: 2007, overlap_to_year: 2008, is_exact: false}

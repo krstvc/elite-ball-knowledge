@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: competitions
+    description: Competitions loaded from openfootball. standings = simple when a table can be computed from results alone (no splits with halved points, no two-championship seasons).
+    config:
+      column_types: {competition_id: varchar, name: varchar, kind: varchar, team_kind: varchar, tier: integer, nation_ids: varchar, standings: varchar}
+    columns:
+      - {name: competition_id, data_tests: [unique, not_null]}
+      - {name: kind, data_tests: [{accepted_values: {arguments: {values: [league, cup]}}}]}
+      - {name: team_kind, data_tests: [{accepted_values: {arguments: {values: [club, national]}}}]}
+      - {name: standings, data_tests: [{accepted_values: {arguments: {values: [simple, none]}}}]}
+  - name: team_name_overrides
+    description: Hand-made matches for source team names the automatic matching gets wrong or misses. competition_id = '*' applies everywhere.
+    config:
+      column_types: {competition_id: varchar, source_name: varchar, team_id: varchar}
+  - name: fifa_codes
+    description: FIFA country code -> the country QIDs a club from there may carry (from national teams' P3441/P17 in Wikidata, cleaned). Scopes "Arsenal FC (ENG)"-style names in international club competitions.
+    config:
+      column_types: {fifa_code: varchar, nation_ids: varchar}
+    columns:
+      - {name: fifa_code, data_tests: [unique, not_null]}
