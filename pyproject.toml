@@ -1,0 +1,9 @@
+[project]
+name = "elite-ball-knowledge"
+version = "0.1.0"
+description = "Football knowledge base for building football games and quizzes"
+requires-python = ">=3.12"
+dependencies = [
+    "dbt-duckdb>=1.11.1",
+    "duckdb>=2.0.1",
+]

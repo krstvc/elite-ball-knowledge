@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: wikidata
+    description: Raw SPARQL results landed by ingest/wikidata.py. All columns varchar; one partition per load_date.
+    meta:
+      external_location: "read_parquet('{{ env_var('FKB_DATA_DIR', '../data') }}/bronze/wikidata/{name}/*/*.parquet', hive_partitioning = true)"
+    tables:
+      - name: person
+      - name: career_spell
+      - name: team
+      - name: country
+      - name: person_country
+      - name: person_position
+      - name: person_relation
+      - name: person_fact

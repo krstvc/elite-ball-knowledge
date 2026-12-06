@@ -1,0 +1,26 @@
+# Long-tail trivia, long form: one row per (person, fact_type, value).
+SELECT DISTINCT ?person ?fact_type ?value ?value_item ?value_label WHERE {
+  VALUES ?occupation { wd:Q937857 wd:Q628099 }
+  ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
+  FILTER(?sitelinks >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+  {
+    BIND("nickname" AS ?fact_type)
+    ?person wdt:P1449 ?value . FILTER(LANG(?value) IN ("en", "mul", ""))
+  } UNION {
+    BIND("birthplace" AS ?fact_type)
+    ?person wdt:P19 ?value_item .
+    OPTIONAL { ?value_item rdfs:label ?value_label FILTER(LANG(?value_label) = "en") }
+  } UNION {
+    BIND("height_m" AS ?fact_type)
+    ?person p:P2048/psn:P2048/wikibase:quantityAmount ?value .
+  } UNION {
+    BIND("other_sport" AS ?fact_type)
+    ?person wdt:P641 ?value_item . FILTER(?value_item != wd:Q2736)
+    OPTIONAL { ?value_item rdfs:label ?value_label FILTER(LANG(?value_label) = "en") }
+  } UNION {
+    # shirt number, with the team it was worn at as value_item
+    BIND("shirt_number" AS ?fact_type)
+    ?person p:P54 ?st . ?st ps:P54 ?value_item ; pq:P1618 ?value .
+    OPTIONAL { ?value_item rdfs:label ?value_label FILTER(LANG(?value_label) = "en") }
+  }
+}

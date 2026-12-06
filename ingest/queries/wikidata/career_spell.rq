@@ -1,0 +1,13 @@
+# One row per "member of sports team" (P54) statement, with qualifiers.
+SELECT DISTINCT ?statement ?person ?team ?start_date ?start_precision ?end_date ?end_precision ?appearances ?goals ?acquisition WHERE {
+  VALUES ?occupation { wd:Q937857 wd:Q628099 }
+  ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
+  FILTER(?sitelinks >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+  ?person p:P54 ?statement . ?statement ps:P54 ?team ; wikibase:rank ?rank .
+  FILTER(?rank != wikibase:DeprecatedRank)
+  OPTIONAL { ?statement pqv:P580 [ wikibase:timeValue ?start_date ; wikibase:timePrecision ?start_precision ] }
+  OPTIONAL { ?statement pqv:P582 [ wikibase:timeValue ?end_date ; wikibase:timePrecision ?end_precision ] }
+  OPTIONAL { ?statement pq:P1350 ?appearances }
+  OPTIONAL { ?statement pq:P1351 ?goals }
+  OPTIONAL { ?statement pq:P1642 ?acquisition }
+}

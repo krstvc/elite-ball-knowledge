@@ -1,0 +1,98 @@
+"""Land Wikidata into bronze: one SPARQL query per entity -> raw all-varchar Parquet.
+
+    uv run python ingest/wikidata.py                      # full universe
+    uv run python ingest/wikidata.py --min-sitelinks 40   # small, famous-only sample (dev/CI)
+    uv run python ingest/wikidata.py --only person team
+
+Output: $FKB_DATA_DIR/bronze/wikidata/<entity>/load_date=YYYY-MM-DD/data.parquet
+"""
+
+import argparse
+import datetime as dt
+import os
+import pathlib
+import shutil
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import duckdb
+
+ENDPOINT = "https://qlever.dev/api/wikidata"  # QLever: no WDQS 60s timeout, handles full-universe queries
+QUERIES = pathlib.Path(__file__).parent / "queries" / "wikidata"
+DATA_DIR = pathlib.Path(os.environ.get("FKB_DATA_DIR", pathlib.Path(__file__).parents[1] / "data"))
+
+PREFIXES = """
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX psv: <http://www.wikidata.org/prop/statement/value/>
+PREFIX psn: <http://www.wikidata.org/prop/statement/value-normalized/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX pqv: <http://www.wikidata.org/prop/qualifier/value/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX schema: <http://schema.org/>
+"""
+
+
+def download(req: urllib.request.Request, path: pathlib.Path, attempts: int = 5) -> None:
+    # public endpoint: back off on rate limits (429) and transient server errors
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=1800) as resp, open(path, "wb") as f:
+                shutil.copyfileobj(resp, f)
+            return
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 502, 503, 504) or attempt == attempts - 1:
+                raise
+            wait = int(e.headers.get("Retry-After") or 0) or 15 * 2**attempt
+            print(f"  HTTP {e.code}, retrying in {wait}s")
+            time.sleep(wait)
+
+
+def fetch(entity: str, min_sitelinks: int, load_date: str) -> int:
+    template = PREFIXES + (QUERIES / f"{entity}.rq").read_text().replace("$MIN_SITELINKS", str(min_sitelinks))
+    out_dir = DATA_DIR / "bronze" / "wikidata" / entity / f"load_date={load_date}"
+    with tempfile.TemporaryDirectory() as tmp:
+        # Public QLever allows 30s of query time per 60s per IP and cuts streams that exceed it,
+        # so split by the person QID's last digit and pause as long as each chunk took.
+        csvs = []
+        for digit in "0123456789":
+            req = urllib.request.Request(
+                ENDPOINT,
+                data=urllib.parse.urlencode({"query": template.replace("$CHUNK", digit)}).encode(),
+                headers={"Accept": "text/csv", "User-Agent": "elite-ball-knowledge-ingest/0.1"},
+            )
+            csvs.append(str(pathlib.Path(tmp) / f"{digit}.csv"))
+            started = time.monotonic()
+            download(req, pathlib.Path(csvs[-1]))
+            time.sleep(time.monotonic() - started)
+        # shortcut: a stream cut exactly at a line break would pass this strict parse unnoticed; add a per-chunk
+        # count query (or self-host QLever / use dumps) if row counts ever look short.
+        src = f"read_csv({csvs}, all_varchar=true, header=true, strict_mode=true)"
+        con = duckdb.connect()
+        rows = con.sql(f"select count(*) from {src}").fetchall()[0][0]
+        if rows == 0:
+            raise RuntimeError(f"{entity}: query returned 0 rows, refusing to land an empty snapshot")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        con.sql(f"copy (select * from {src}) to '{out_dir / 'data.parquet'}' (format parquet)")
+    return rows
+
+
+def main() -> None:
+    entities = sorted(q.stem for q in QUERIES.glob("*.rq"))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--min-sitelinks", type=int, default=0)
+    ap.add_argument("--only", nargs="*", choices=entities)
+    args = ap.parse_args()
+    load_date = dt.date.today().isoformat()
+    for entity in args.only or entities:
+        print(f"{entity}: {fetch(entity, args.min_sitelinks, load_date):,} rows")
+
+
+if __name__ == "__main__":
+    main()

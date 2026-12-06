@@ -1,0 +1,7 @@
+SELECT DISTINCT ?person ?position ?position_label WHERE {
+  VALUES ?occupation { wd:Q937857 wd:Q628099 }
+  ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
+  FILTER(?sitelinks >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+  ?person wdt:P413 ?position .
+  OPTIONAL { ?position rdfs:label ?position_label FILTER(LANG(?position_label) = "en") }
+}

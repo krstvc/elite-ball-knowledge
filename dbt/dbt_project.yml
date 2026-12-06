@@ -1,0 +1,15 @@
+name: ebk
+version: "0.1.0"
+profile: ebk
+
+models:
+  ebk:
+    silver:
+      +schema: silver
+      +materialized: view
+    gold:
+      +schema: gold
+      +materialized: table
+      +access: public
+      +contract:
+        enforced: true

@@ -1,0 +1,15 @@
+# Countries referenced by persons or teams in the universe.
+SELECT DISTINCT ?country ?label_en ?label_mul ?iso2 ?dissolved WHERE {
+  {
+    SELECT DISTINCT ?country WHERE {
+      VALUES ?occupation { wd:Q937857 wd:Q628099 }
+      ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sl .
+      FILTER(?sl >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+      { ?person wdt:P27|wdt:P1532 ?country } UNION { ?person p:P54/ps:P54/wdt:P17 ?country }
+    }
+  }
+  OPTIONAL { ?country rdfs:label ?label_en FILTER(LANG(?label_en) = "en") }
+  OPTIONAL { ?country rdfs:label ?label_mul FILTER(LANG(?label_mul) = "mul") }
+  OPTIONAL { ?country wdt:P297 ?iso2 }
+  OPTIONAL { ?country wdt:P576 ?dissolved }
+}

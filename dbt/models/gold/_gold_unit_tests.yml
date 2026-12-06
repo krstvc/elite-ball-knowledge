@@ -1,0 +1,45 @@
+unit_tests:
+  - name: relation_is_stored_both_ways
+    model: fct_person_relation
+    given:
+      - input: ref('stg_wikidata__person_relation')
+        rows:
+          - {person_id: son, relative_id: dad, relation: father, relation_detail: null}
+          - {person_id: mum, relative_id: kid, relation: child, relation_detail: null}
+          - {person_id: a, relative_id: b, relation: relative, relation_detail: nephew}
+      - input: ref('dim_person')
+        rows:
+          - {person_id: son, gender: male}
+          - {person_id: mum, gender: female}
+          - {person_id: a, gender: male}
+    expect:
+      rows:
+        - {person_id: son, relative_id: dad, relation: father, relation_detail: null}
+        - {person_id: dad, relative_id: son, relation: child, relation_detail: null}
+        - {person_id: mum, relative_id: kid, relation: child, relation_detail: null}
+        - {person_id: kid, relative_id: mum, relation: mother, relation_detail: null}
+        - {person_id: a, relative_id: b, relation: relative, relation_detail: nephew}
+        - {person_id: b, relative_id: a, relation: relative, relation_detail: null}
+
+  - name: teammates_need_overlap
+    model: fct_teammate_pair
+    given:
+      - input: ref('fct_career_spell')
+        rows:
+          # a and b overlap by year at t1; c joined t1 after a left (exact dates) -> not teammates
+          - {person_id: a, team_id: t1, team_type: club, start_date: 2004-07-01, start_precision: 11, start_year: 2004, end_date: 2008-06-30, end_precision: 11, end_year: 2008}
+          - {person_id: b, team_id: t1, team_type: club, start_date: 2007-01-01, start_precision: 9, start_year: 2007, end_date: 2010-01-01, end_precision: 9, end_year: 2010}
+          - {person_id: c, team_id: t1, team_type: club, start_date: 2008-07-01, start_precision: 11, start_year: 2008, end_date: 2012-06-30, end_precision: 11, end_year: 2012}
+          - {person_id: d, team_id: t2, team_type: club, start_date: 2005-01-01, start_precision: 9, start_year: 2005, end_date: null, end_precision: null, end_year: null}
+      - input: ref('dim_person')
+        rows:
+          - {person_id: a, death_date: null}
+          - {person_id: b, death_date: null}
+          - {person_id: c, death_date: null}
+          - {person_id: d, death_date: null}
+    expect:
+      rows:
+        - {person_id: a, teammate_id: b, team_id: t1, overlap_from_year: 2007, overlap_to_year: 2008, is_exact: false}
+        - {person_id: b, teammate_id: a, team_id: t1, overlap_from_year: 2007, overlap_to_year: 2008, is_exact: false}
+        - {person_id: b, teammate_id: c, team_id: t1, overlap_from_year: 2008, overlap_to_year: 2010, is_exact: false}
+        - {person_id: c, teammate_id: b, team_id: t1, overlap_from_year: 2008, overlap_to_year: 2010, is_exact: false}

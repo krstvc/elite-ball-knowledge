@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: stg_wikidata__person
+    columns: [{name: person_id, data_tests: [unique, not_null]}]
+  - name: stg_wikidata__career_spell
+    columns: [{name: spell_id, data_tests: [unique, not_null]}]
+  - name: stg_wikidata__team
+    columns: [{name: team_id, data_tests: [unique, not_null]}]
+  - name: stg_wikidata__country
+    columns: [{name: country_id, data_tests: [unique, not_null]}]

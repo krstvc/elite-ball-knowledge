@@ -1,0 +1,17 @@
+# Family edges as stated on the football person's item. Relative may be anyone (not only footballers).
+SELECT DISTINCT ?person ?property ?relative ?relative_label_en ?relative_label_mul ?relative_gender ?relative_sitelinks ?kinship_label WHERE {
+  VALUES ?occupation { wd:Q937857 wd:Q628099 }
+  ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
+  FILTER(?sitelinks >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+  VALUES (?property ?pp ?ps) {
+    ("P22" p:P22 ps:P22) ("P25" p:P25 ps:P25) ("P40" p:P40 ps:P40)
+    ("P3373" p:P3373 ps:P3373) ("P26" p:P26 ps:P26) ("P1038" p:P1038 ps:P1038)
+  }
+  ?person ?pp ?st . ?st ?ps ?relative .
+  FILTER(isIRI(?relative))
+  OPTIONAL { ?st pq:P1039 ?kinship . ?kinship rdfs:label ?kinship_label FILTER(LANG(?kinship_label) = "en") }
+  OPTIONAL { ?relative rdfs:label ?relative_label_en FILTER(LANG(?relative_label_en) = "en") }
+  OPTIONAL { ?relative rdfs:label ?relative_label_mul FILTER(LANG(?relative_label_mul) = "mul") }
+  OPTIONAL { ?relative wdt:P21 ?relative_gender }
+  OPTIONAL { ?relative wikibase:sitelinks ?relative_sitelinks }
+}

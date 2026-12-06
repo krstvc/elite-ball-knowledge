@@ -1,0 +1,91 @@
+version: 2
+
+# Gold = the public contract game builders depend on. Breaking changes ship as a new model version.
+models:
+  - name: dim_person
+    description: Every person in the knowledge base. Football people plus relatives referenced by family edges. Key = Wikidata QID.
+    columns:
+      - {name: person_id, data_type: varchar, data_tests: [unique, not_null], description: Wikidata QID}
+      - {name: name, data_type: varchar, data_tests: [not_null]}
+      - {name: description, data_type: varchar}
+      - {name: gender, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [male, female, other]}}}]}
+      - {name: birth_date, data_type: date, description: Truncated to birth_precision}
+      - {name: birth_year, data_type: bigint}
+      - {name: birth_precision, data_type: integer, description: "Wikidata precision: 9 year, 10 month, 11 day"}
+      - {name: death_date, data_type: date}
+      - {name: is_player, data_type: boolean}
+      - {name: is_manager, data_type: boolean}
+      - {name: is_football_person, data_type: boolean, description: False for relatives who are only here because of a family edge}
+      - {name: nation_ids, data_type: "varchar[]", description: Country for sport if stated, else citizenship. Join dim_nation.}
+      - {name: positions, data_type: "varchar[]"}
+      - {name: fame_score, data_type: integer, description: Number of Wikipedia language editions with an article. Difficulty proxy.}
+      - {name: fame_percentile, data_type: double, description: 0 = most obscure, 1 = most famous, among football people}
+
+  - name: dim_team
+    columns:
+      - {name: team_id, data_type: varchar, data_tests: [unique, not_null]}
+      - {name: name, data_type: varchar}
+      - {name: team_type, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [club, national, national_youth]}}}]}
+      - {name: is_reserve, data_type: boolean, description: "Reserve, B or farm team, e.g. Real Madrid Castilla"}
+      - {name: is_women, data_type: boolean}
+      - {name: nation_id, data_type: varchar, data_tests: [{relationships: {arguments: {to: ref('dim_nation'), field: nation_id}}}]}
+      - {name: fame_score, data_type: integer}
+
+  - name: dim_nation
+    description: Countries, including dissolved ones (USSR, Yugoslavia...).
+    columns:
+      - {name: nation_id, data_type: varchar, data_tests: [unique, not_null]}
+      - {name: name, data_type: varchar}
+      - {name: iso2, data_type: varchar}
+      - {name: dissolved_on, data_type: date}
+
+  - name: fct_career_spell
+    description: One stint of a person at a team. Dates are truncated to their precision (9 = year only).
+    columns:
+      - {name: spell_id, data_type: varchar, data_tests: [unique, not_null]}
+      - {name: person_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
+      - {name: team_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_team'), field: team_id}}}]}
+      - {name: team_type, data_type: varchar}
+      - {name: career_order, data_type: bigint}
+      - {name: start_date, data_type: date}
+      - {name: start_precision, data_type: integer}
+      - {name: start_year, data_type: bigint}
+      - {name: end_date, data_type: date}
+      - {name: end_precision, data_type: integer}
+      - {name: end_year, data_type: bigint}
+      - {name: is_loan, data_type: boolean}
+      - {name: appearances, data_type: integer}
+      - {name: goals, data_type: integer}
+
+  - name: fct_teammate_pair
+    description: Two people at the same team at the same time. Stored in both directions.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [person_id, teammate_id, team_id]}
+    columns:
+      - {name: person_id, data_type: varchar}
+      - {name: teammate_id, data_type: varchar}
+      - {name: team_id, data_type: varchar}
+      - {name: team_type, data_type: varchar}
+      - {name: overlap_from_year, data_type: bigint}
+      - {name: overlap_to_year, data_type: bigint}
+      - {name: is_exact, data_type: boolean, description: True when overlap was checked on month/day dates, not just years}
+
+  - name: fct_person_relation
+    description: Family edges in both directions. relation = what relative_id is to person_id.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [person_id, relative_id, relation]}
+    columns:
+      - {name: person_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
+      - {name: relative_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
+      - {name: relation, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [father, mother, parent, child, sibling, spouse, relative]}}}]}
+      - {name: relation_detail, data_type: varchar, description: "Wikidata kinship type, e.g. nephew, cousin"}
+
+  - name: fct_person_fact
+    description: "Long-tail trivia: nickname, birthplace, height_m, other_sport, shirt_number. New fact types are new rows."
+    columns:
+      - {name: person_id, data_type: varchar, data_tests: [not_null]}
+      - {name: fact_type, data_type: varchar, data_tests: [not_null]}
+      - {name: value, data_type: varchar}
+      - {name: value_id, data_type: varchar}
