@@ -1,0 +1,29 @@
+# Names of every team in the universe in the languages other sources write them in (labels and aliases),
+# for matching names from other sources: openfootball mixes English, German and native spellings.
+# One branch per language: QLever's @lang@predicate form is fast; a LANG() IN (...) filter times out.
+SELECT DISTINCT ?team ?alias WHERE {
+  {
+    SELECT DISTINCT ?team WHERE {
+      VALUES ?occupation { wd:Q937857 wd:Q628099 }
+      ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sl .
+      FILTER(?sl >= $MIN_SITELINKS)
+      ?person p:P54/ps:P54 ?team .
+    }
+  }
+  { ?team @en@rdfs:label ?alias }
+  UNION { ?team @en@skos:altLabel ?alias }
+  UNION { ?team @mul@rdfs:label ?alias }
+  UNION { ?team @mul@skos:altLabel ?alias }
+  UNION { ?team @de@rdfs:label ?alias }
+  UNION { ?team @de@skos:altLabel ?alias }
+  UNION { ?team @es@rdfs:label ?alias }
+  UNION { ?team @es@skos:altLabel ?alias }
+  UNION { ?team @it@rdfs:label ?alias }
+  UNION { ?team @it@skos:altLabel ?alias }
+  UNION { ?team @fr@rdfs:label ?alias }
+  UNION { ?team @fr@skos:altLabel ?alias }
+  UNION { ?team @pt@rdfs:label ?alias }
+  UNION { ?team @pt@skos:altLabel ?alias }
+  UNION { ?team @nl@rdfs:label ?alias }
+  UNION { ?team @nl@skos:altLabel ?alias }
+}

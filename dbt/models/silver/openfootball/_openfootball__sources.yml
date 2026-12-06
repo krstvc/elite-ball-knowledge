@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: openfootball
+    description: Raw match JSON landed by ingest/openfootball.py from the CC0 openfootball repos. One row per match per file.
+    meta:
+      external_location: "read_parquet('{{ env_var('EBK_DATA_DIR', '../data') }}/bronze/openfootball/{name}/*/*.parquet', hive_partitioning = true)"
+    tables:
+      - name: match

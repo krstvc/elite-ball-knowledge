@@ -1,0 +1,72 @@
+unit_tests:
+  - name: open_ended_spell_runs_to_now_only_if_recent_and_alive
+    model: int_career_spell_span
+    given:
+      - input: ref('stg_wikidata__career_spell')
+        rows:
+          - {spell_id: recent, person_id: alive, team_id: t, start_date: "{{ (modules.datetime.date.today().year - 2) }}-01-01", end_date: null}
+          - {spell_id: old, person_id: alive, team_id: t, start_date: 1950-01-01, end_date: null}
+          - {spell_id: dead, person_id: gone, team_id: t, start_date: "{{ (modules.datetime.date.today().year - 2) }}-01-01", end_date: null}
+          - {spell_id: closed, person_id: alive, team_id: t, start_date: 2001-01-01, end_date: 2003-01-01}
+      - input: ref('stg_wikidata__person')
+        rows:
+          - {person_id: alive, death_date: null}
+          - {person_id: gone, death_date: 2020-01-01}
+    expect:
+      rows:
+        - {spell_id: recent, end_year_effective: "{{ modules.datetime.date.today().year }}"}
+        - {spell_id: old, end_year_effective: 1950}
+        - {spell_id: dead, end_year_effective: "{{ (modules.datetime.date.today().year - 2) }}"}
+        - {spell_id: closed, end_year_effective: 2003}
+
+  - name: player_names_match_by_best_level
+    model: int_player_resolution
+    given:
+      - input: ref('stg_openfootball__goal')
+        rows:
+          - {match_id: m, team_side: 1, scorer_name: "L. Laurent", is_own_goal: false}
+          - {match_id: m, team_side: 1, scorer_name: "Geoff HURST", is_own_goal: false}
+          - {match_id: m, team_side: 1, scorer_name: "Smith", is_own_goal: false}
+          - {match_id: m, team_side: 2, scorer_name: "Hoettges", is_own_goal: true}
+          - {match_id: m, team_side: 1, scorer_name: "PETERS Martin", is_own_goal: false}
+          - {match_id: m, team_side: 1, scorer_name: "Roger Hunt", is_own_goal: false}
+          - {match_id: m, team_side: 1, scorer_name: "John Doe", is_own_goal: false}
+      - input: ref('stg_openfootball__lineup')
+        rows: []
+      - input: ref('int_match')
+        rows:
+          - {match_id: m, match_date: 1966-07-30, team1_id: home, team2_id: away}
+      - input: ref('int_career_spell_span')
+        rows:
+          - {person_id: lucien, team_id: home, start_year: 1960, end_year_effective: 1970}
+          - {person_id: marcel, team_id: home, start_year: 1960, end_year_effective: 1970}
+          - {person_id: hurst, team_id: home, start_year: 1966, end_year_effective: 1972}
+          - {person_id: smith_a, team_id: home, start_year: 1966, end_year_effective: 1966}
+          - {person_id: smith_b, team_id: home, start_year: 1966, end_year_effective: 1966}
+          - {person_id: hottges, team_id: home, start_year: 1960, end_year_effective: 1970}
+          - {person_id: peters, team_id: home, start_year: 1966, end_year_effective: 1970}
+          - {person_id: hunt, team_id: liverpool, start_year: 1959, end_year_effective: 1969}
+          - {person_id: doe_a, team_id: x, start_year: 1960, end_year_effective: 1970}
+          - {person_id: doe_b, team_id: y, start_year: 1960, end_year_effective: 1970}
+      - input: ref('stg_wikidata__person')
+        rows:
+          - {person_id: lucien, name: Lucien Laurent}
+          - {person_id: marcel, name: Marcel Laurent}
+          - {person_id: hurst, name: Geoff Hurst}
+          - {person_id: smith_a, name: Adam Smith}
+          - {person_id: smith_b, name: Bob Smith}
+          - {person_id: hottges, name: Horst-Dieter Höttges}
+          - {person_id: peters, name: Martin Peters}
+          - {person_id: hunt, name: Roger Hunt}
+          - {person_id: doe_a, name: John Doe}
+          - {person_id: doe_b, name: John Doe}
+    expect:
+      # own goal by team 2's list is scored by a team 1 player
+      rows:
+        - {team_id: home, match_year: 1966, player_name: "L. Laurent", person_id: lucien, match_method: initial}
+        - {team_id: home, match_year: 1966, player_name: "Geoff HURST", person_id: hurst, match_method: exact}
+        - {team_id: home, match_year: 1966, player_name: "Smith", person_id: null, match_method: ambiguous}
+        - {team_id: home, match_year: 1966, player_name: "Hoettges", person_id: hottges, match_method: surname}
+        - {team_id: home, match_year: 1966, player_name: "PETERS Martin", person_id: peters, match_method: exact}
+        # no spell at the team: fall back to a name only one player has; "John Doe" is two people, so no match
+        - {team_id: home, match_year: 1966, player_name: "Roger Hunt", person_id: hunt, match_method: name_only}
