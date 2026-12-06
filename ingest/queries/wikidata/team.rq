@@ -1,11 +1,11 @@
-# Every team that appears in a career spell of the universe. One row per team x instance-of x country.
+# Every team that appears in a career or coaching spell of the universe. One row per team x instance-of x country.
 SELECT DISTINCT ?team ?label_en ?label_mul ?instance_of ?instance_of_label ?country ?sitelinks WHERE {
   {
     SELECT DISTINCT ?team WHERE {
       VALUES ?occupation { wd:Q937857 wd:Q628099 }
       ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sl .
       FILTER(?sl >= $MIN_SITELINKS)
-      ?person p:P54/ps:P54 ?team .
+      { ?person p:P54/ps:P54 ?team } UNION { ?person p:P6087/ps:P6087 ?team } UNION { ?team p:P286/ps:P286 ?person . ?any_player wdt:P54 ?team }
     }
   }
   OPTIONAL { ?team rdfs:label ?label_en FILTER(LANG(?label_en) = "en") }

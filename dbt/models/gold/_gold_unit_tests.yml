@@ -39,3 +39,37 @@ unit_tests:
         - {person_id: b, teammate_id: a, team_id: t1, overlap_from_year: 2007, overlap_to_year: 2008, is_exact: false}
         - {person_id: b, teammate_id: c, team_id: t1, overlap_from_year: 2008, overlap_to_year: 2010, is_exact: false}
         - {person_id: c, teammate_id: b, team_id: t1, overlap_from_year: 2008, overlap_to_year: 2010, is_exact: false}
+
+  - name: person_honour_needs_the_spell_to_cover_the_season
+    model: fct_person_honour
+    given:
+      - input: ref('fct_honour')
+        rows:
+          - {season_id: s2223, season_name: "2022–23 League", competition_qid: league, competition_name: League, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team}
+          - {season_id: final21, season_name: "2020 Super Cup", competition_qid: cup, competition_name: Cup, start_year: 2021, end_year: 2021, winner_id: club, winner_kind: team}
+      - input: ref('stg_wikidata__season_winner')
+        rows:
+          - {season_id: s2223, winner_id: club, start_date: null, end_date: null, point_in_time: null}
+          - {season_id: final21, winner_id: club, start_date: null, end_date: null, point_in_time: 2021-01-13}
+      - input: ref('dim_team')
+        rows:
+          - {team_id: club, team_type: club}
+      - input: ref('dim_person')
+        rows: [{person_id: stayer}, {person_id: summer_signing}, {person_id: left_2022}, {person_id: precise_late}, {person_id: boss}]
+      - input: ref('int_career_spell_span')
+        rows:
+          - {person_id: stayer, team_id: club, start_date: 2020-01-01, end_date: 2024-01-01, start_year: 2020, end_year_effective: 2024, is_precise: false}
+          - {person_id: summer_signing, team_id: club, start_date: 2023-01-01, end_date: null, start_year: 2023, end_year_effective: 2026, is_precise: false}
+          - {person_id: left_2022, team_id: club, start_date: 2018-01-01, end_date: 2022-01-01, start_year: 2018, end_year_effective: 2022, is_precise: false}
+          - {person_id: precise_late, team_id: club, start_date: 2021-08-01, end_date: 2023-06-30, start_year: 2021, end_year_effective: 2023, is_precise: true}
+      - input: ref('stg_wikidata__coach_spell')
+        rows:
+          - {person_id: boss, team_id: club, role: head_coach, start_date: 2022-07-01, end_date: null}
+    expect:
+      # summer_signing (2023) and left_2022 miss 2022–23; precise_late joined after the January 2021 final
+      rows:
+        - {person_id: stayer, season_id: s2223, via: player}
+        - {person_id: stayer, season_id: final21, via: player}
+        - {person_id: left_2022, season_id: final21, via: player}
+        - {person_id: precise_late, season_id: s2223, via: player}
+        - {person_id: boss, season_id: s2223, via: coach}

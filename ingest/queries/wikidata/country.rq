@@ -6,6 +6,7 @@ SELECT DISTINCT ?country ?label_en ?label_mul ?iso2 ?dissolved WHERE {
       ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sl .
       FILTER(?sl >= $MIN_SITELINKS)
       { ?person wdt:P27|wdt:P1532 ?country } UNION { ?person p:P54/ps:P54/wdt:P17 ?country }
+      UNION { ?person p:P6087/ps:P6087/wdt:P17 ?country } UNION { ?team p:P286/ps:P286 ?person ; wdt:P17 ?country . ?any_player wdt:P54 ?team }
     }
   }
   OPTIONAL { ?country rdfs:label ?label_en FILTER(LANG(?label_en) = "en") }

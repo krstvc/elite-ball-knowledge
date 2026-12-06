@@ -40,6 +40,10 @@ CI builds the committed sample on every push and PR, and the full live dataset w
 | `fct_teammate_pair` | person × teammate × team, both directions | connections, "played with" |
 | `fct_person_relation` | family edge, both directions | "sons of", "brothers who…" |
 | `fct_person_fact` | long-tail trivia (nickname, birthplace, height, shirt number, other sport) | obscure trivia |
+| `fct_coach_spell` | person × team coaching stint (head coach, caretaker, assistant…) | "managed by", manager career path |
+| `fct_honour` | competition season × winner (league titles, cups) | "who won the 1999 Champions League" |
+| `fct_person_honour` | person × honour, as winner, player at the winning club, or its coach | grids ("won La Liga" × "played for Arsenal") |
+| `fct_person_award` | person × award × year (player of the year, halls of fame, state orders) | trivia |
 | `dim_competition` | competition (`en.1`, `worldcup`, `uefa.cl`…) | filters |
 | `fct_match` | match: score after 90/120 min, half-time, penalties, `winner_side` | results quizzes, higher/lower |
 | `fct_match_goal` | goal: minute, penalty, own goal, `scorer_id` | "who scored in the final" |
@@ -54,6 +58,11 @@ label or alias in 8 languages, scoped to the competition's countries, with a han
 players by name among the people with a career spell at that team that year. Unmatched names stay in the data
 with a null ID and a `*_match_method` saying how (or whether) they matched. Check `coverage` before relying on
 a competition: World Cup scorers resolve ~93%, recent league seasons 30-80% (Wikidata lags on current squads).
+
+Honours come from Wikidata's season items, so `fct_honour.competition_qid` is a Wikidata ID, not a
+`dim_competition` ID. `fct_person_honour` is derived: a player shares a club's title when a career spell covers
+the whole season (by date when Wikidata has exact dates, else by year), which misses mid-season arrivals rather
+than over-counting. National-team titles are not passed to players yet.
 
 ## Sources
 

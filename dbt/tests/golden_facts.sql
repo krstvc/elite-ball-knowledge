@@ -21,6 +21,21 @@ expected_goals(competition_id, season, round, scorer_id, goals, note) as (values
 ),
 expected_standings(competition_id, season, position, team_id, points, note) as (values
     ('en.1', '2023-24', 1, 'Q50602', 91, 'Premier League 2023-24: Man City champions on 91')
+),
+expected_coaching(person_id, team_id, note) as (values
+    ('Q164038', 'Q7156', 'Guardiola coached Barcelona'),
+    ('Q164038', 'Q50602', 'Guardiola coached Man City')
+),
+expected_honours(competition_qid, end_year, winner_id, note) as (values
+    ('Q18756', 2022, 'Q8682', 'Real Madrid won the 2021-22 Champions League'),
+    ('Q9448', 2023, 'Q50602', 'Man City won the 2022-23 Premier League')
+),
+expected_person_honours(person_id, competition_qid, end_year, via, note) as (values
+    ('Q615', 'Q18756', 2015, 'player', 'Messi won the 2014-15 Champions League with Barcelona'),
+    ('Q164038', 'Q18756', 2023, 'coach', 'Guardiola won the 2022-23 Champions League as coach')
+),
+expected_awards(person_id, award_id, note) as (values
+    ('Q615', 'Q166177', 'Messi won the Ballon d''Or')
 )
 select note from expected_spells e
 where not exists (select 1 from {{ ref('fct_career_spell') }} s where s.person_id = e.person_id and s.team_id = e.team_id)
@@ -50,3 +65,21 @@ where not exists (
     select 1 from {{ ref('fct_standing') }} s
     where (s.competition_id, s.season, s.position, s.team_id, s.points) = (e.competition_id, e.season, e.position, e.team_id, e.points)
 )
+union all
+select note from expected_coaching e
+where not exists (select 1 from {{ ref('fct_coach_spell') }} c where c.person_id = e.person_id and c.team_id = e.team_id)
+union all
+select note from expected_honours e
+where not exists (
+    select 1 from {{ ref('fct_honour') }} h
+    where (h.competition_qid, h.end_year, h.winner_id) = (e.competition_qid, e.end_year, e.winner_id)
+)
+union all
+select note from expected_person_honours e
+where not exists (
+    select 1 from {{ ref('fct_person_honour') }} h
+    where (h.person_id, h.competition_qid, h.end_year, h.via) = (e.person_id, e.competition_qid, e.end_year, e.via)
+)
+union all
+select note from expected_awards e
+where not exists (select 1 from {{ ref('fct_person_award') }} a where a.person_id = e.person_id and a.award_id = e.award_id)
