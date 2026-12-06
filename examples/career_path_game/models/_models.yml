@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: career_paths
+    columns:
+      - {name: person_id, data_tests: [unique, not_null]}
+  - name: grid_cells
+    columns:
+      - {name: n_answers, data_tests: [not_null]}
+
+unit_tests:
+  - name: grid_cells_pairs_attributes_shared_by_enough_people
+    model: grid_cells
+    given:
+      - input: ref('grid_attributes')
+        rows:
+          - {person_id: a, attr_id: "club:x", attr_name: "Played for X"}
+          - {person_id: a, attr_id: "nation:br", attr_name: "Nationality: Brazil"}
+          - {person_id: b, attr_id: "club:x", attr_name: "Played for X"}
+          - {person_id: b, attr_id: "nation:br", attr_name: "Nationality: Brazil"}
+          - {person_id: c, attr_id: "club:x", attr_name: "Played for X"}
+          - {person_id: c, attr_id: "nation:br", attr_name: "Nationality: Brazil"}
+          - {person_id: c, attr_id: "club:y", attr_name: "Played for Y"}
+    expect:
+      # club:y shares only one person with anything: below the 3-answer minimum
+      rows:
+        - {row_attr_id: "club:x", col_attr_id: "nation:br", n_answers: 3}

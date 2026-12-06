@@ -37,4 +37,30 @@ jobs:
       - name: dbt build (models, contracts, data tests, unit tests, golden facts)
         working-directory: dbt
         run: uv run dbt build --profiles-dir .
-      # Phase 4: on schedule, upload data/warehouse.duckdb (gold) + Parquet + manifest to R2 and tag a release.
+      - name: Example game on the ebk package (end-to-end test of what consumers get)
+        working-directory: examples/career_path_game
+        run: |
+          uv run dbt deps --profiles-dir .
+          uv run dbt build --profiles-dir .
+          cat output/todays_puzzle.json
+      # Live builds on main publish to R2: an immutable dated snapshot plus a rolling "latest", under the
+      # gold contract's major version. Needs repo secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+      # and repo variable R2_BUCKET (see README, Publishing).
+      - name: Publish release to R2
+        if: env.LIVE == 'true' && github.ref == 'refs/heads/main'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # aws cli >= 2.23 sends checksums R2 rejects
+          AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+          AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_BUCKET }}
+          MAJOR: v1
+        run: |
+          (cd dbt && uv run dbt docs generate --static --profiles-dir .)
+          uv run python scripts/export_release.py release
+          snapshot="s3://$BUCKET/$MAJOR/$(date -u +%F)"
+          aws s3 cp release "$snapshot" --recursive --endpoint-url "$ENDPOINT"
+          aws s3 sync release "s3://$BUCKET/$MAJOR/latest" --delete --endpoint-url "$ENDPOINT"

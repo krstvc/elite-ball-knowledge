@@ -64,6 +64,65 @@ Honours come from Wikidata's season items, so `fct_honour.competition_qid` is a 
 the whole season (by date when Wikidata has exact dates, else by year), which misses mid-season arrivals rather
 than over-counting. National-team titles are not passed to players yet.
 
+## Build a game on it
+
+Game projects are separate dbt projects that read the published gold layer and use the `ebk` package:
+sources for every gold table, plus macros for common game shapes. `examples/career_path_game` is a working
+example (a daily "guess the player from their clubs" puzzle and grid-game cells), and CI builds it on every run.
+
+`packages.yml`, pinned to a release tag:
+
+```yaml
+packages:
+  - git: https://github.com/krstvc/elite-ball-knowledge.git
+    subdirectory: packages/ebk
+    revision: v1.0.0
+```
+
+`profiles.yml`, attaching the published data read-only (DuckDB fetches only the parts a query reads):
+
+```yaml
+my_game:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: game.duckdb
+      extensions: [httpfs]
+      attach:
+        - path: https://<release host>/v1/latest/ebk.duckdb   # or v1/<YYYY-MM-DD>/ for a fixed snapshot
+          alias: ebk
+          read_only: true
+```
+
+Then `{{ source('ebk', 'dim_person') }}` and:
+
+| Macro | Returns |
+|---|---|
+| `ebk.career_path(person_filter, min_clubs, include_loans)` | one row per person: senior clubs in order |
+| `ebk.grid_cells(attributes, min_answers)` | attribute pairs with enough people in common (grid games) |
+| `ebk.daily_pick(relation, id_column, game_key, day, n)` | the same pick for everyone on a given day |
+| `ebk.fame_between(lo, hi, alias)` | difficulty filter on `fame_percentile` |
+
+Each release folder also has `gold/<table>.parquet` for tools other than DuckDB, `manifest.json` (dbt
+manifest) and `docs/index.html` (the dbt docs site with every column described).
+
+## Publishing
+
+The weekly live build on `main` publishes to Cloudflare R2: `v1/<YYYY-MM-DD>/` (a snapshot that never
+changes) and `v1/latest/`. `v1` is the gold contract's major version; a breaking change publishes under `v2/`
+and the package goes to `2.0.0`. A release is ~1 GB, most of it `fct_teammate_pair`.
+
+One-time setup:
+
+1. Create an R2 bucket and allow public access (its r2.dev URL or a custom domain is the release host).
+2. Add a lifecycle rule deleting objects under `v1/20` after 30 days, so old snapshots don't pile up.
+3. Create an R2 API token with Object Read & Write on the bucket.
+4. In the GitHub repo settings, add secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
+   variable `R2_BUCKET`, then run the build workflow by hand (Actions > build > Run workflow) to publish.
+
+Package a release locally with `uv run python scripts/export_release.py release/` after a `dbt build`.
+
 ## Sources
 
 | Source | License | Status |

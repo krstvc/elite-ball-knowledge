@@ -26,7 +26,7 @@ models:
       - {name: team_id, data_type: varchar, data_tests: [unique, not_null]}
       - {name: name, data_type: varchar}
       - {name: team_type, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [club, national, national_youth]}}}]}
-      - {name: is_reserve, data_type: boolean, description: "Reserve, B or farm team, e.g. Real Madrid Castilla"}
+      - {name: is_reserve, data_type: boolean, description: "Reserve, B or farm team, e.g. Real Madrid Castilla", data_tests: [not_null]}
       - {name: is_women, data_type: boolean}
       - {name: nation_id, data_type: varchar, data_tests: [{relationships: {arguments: {to: ref('dim_nation'), field: nation_id}}}]}
       - {name: fame_score, data_type: integer}

@@ -1,0 +1,4 @@
+packages:
+  - local: ../../packages/ebk
+    name: ebk
+sha1_hash: 0d1cffc97af030479564e94e056ed9f5a38f6ce2
