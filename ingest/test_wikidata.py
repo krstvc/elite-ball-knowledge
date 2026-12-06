@@ -1,7 +1,10 @@
 import datetime as dt
+import io
 import pathlib
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
 from unittest import mock
 
 import duckdb
@@ -84,6 +87,32 @@ class Resume(unittest.TestCase):
         plan = wikidata.plan(["fresh", "missing", "old", "older"], dt.date(2026, 12, 7), max_age_days=5)
         self.assertEqual(plan, ["missing", "older", "old"])
         self.assertEqual(len(wikidata.plan(["fresh", "old"], dt.date(2026, 12, 7), max_age_days=0)), 2)
+
+
+class Retry(unittest.TestCase):
+    def rate_limited(self, times):
+        calls = []
+
+        def urlopen(req, timeout):
+            calls.append(req)
+            if len(calls) <= times:
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {"Retry-After": "2"}, None)
+            return io.BytesIO(b"a\nQ1\n")
+
+        return calls, mock.patch.object(wikidata.urllib.request, "urlopen", urlopen)
+
+    def test_rate_limits_are_retried_until_the_deadline(self):
+        calls, patch = self.rate_limited(8)
+        with tempfile.TemporaryDirectory() as tmp, patch, mock.patch.object(wikidata.time, "sleep"):
+            wikidata.download(urllib.request.Request("http://x"), pathlib.Path(tmp, "p.csv"), deadline=float("inf"))
+        self.assertEqual(len(calls), 9)
+
+    def test_without_a_deadline_rate_limits_give_up_after_the_attempts(self):
+        calls, patch = self.rate_limited(8)
+        with tempfile.TemporaryDirectory() as tmp, patch, mock.patch.object(wikidata.time, "sleep"):
+            with self.assertRaises(urllib.error.HTTPError):
+                wikidata.download(urllib.request.Request("http://x"), pathlib.Path(tmp, "p.csv"))
+        self.assertEqual(len(calls), 5)
 
 
 if __name__ == "__main__":
