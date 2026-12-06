@@ -1,0 +1,10 @@
+# One row per "award received" (P166) statement of a football person: Ballon d'Or, Hall of Fame, state orders...
+SELECT DISTINCT ?statement ?person ?award ?award_label ?point_in_time WHERE {
+  VALUES ?occupation { wd:Q937857 wd:Q628099 }
+  ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
+  FILTER(?sitelinks >= $MIN_SITELINKS)
+  ?person p:P166 ?statement . ?statement ps:P166 ?award ; wikibase:rank ?rank .
+  FILTER(?rank != wikibase:DeprecatedRank)
+  OPTIONAL { ?award rdfs:label ?award_label FILTER(LANG(?award_label) = "en") }
+  OPTIONAL { ?statement pq:P585 ?point_in_time }
+}

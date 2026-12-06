@@ -1,0 +1,14 @@
+# One row per winner (P1346) of a season (P3450) of a football competition: champions, cup winners, award winners.
+SELECT DISTINCT ?statement ?season ?season_label ?competition ?competition_label ?winner ?winner_label ?of ?start_date ?end_date ?point_in_time WHERE {
+  ?season wdt:P3450 ?competition ; p:P1346 ?statement .
+  ?competition wdt:P641 wd:Q2736 .
+  ?statement ps:P1346 ?winner ; wikibase:rank ?rank .
+  FILTER(?rank != wikibase:DeprecatedRank)
+  OPTIONAL { ?statement pq:P642 ?of }
+  OPTIONAL { ?season rdfs:label ?season_label FILTER(LANG(?season_label) = "en") }
+  OPTIONAL { ?competition rdfs:label ?competition_label FILTER(LANG(?competition_label) = "en") }
+  OPTIONAL { ?winner rdfs:label ?winner_label FILTER(LANG(?winner_label) = "en") }
+  OPTIONAL { ?season wdt:P580 ?start_date }
+  OPTIONAL { ?season wdt:P582 ?end_date }
+  OPTIONAL { ?season wdt:P585 ?point_in_time }
+}

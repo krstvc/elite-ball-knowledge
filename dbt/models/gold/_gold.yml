@@ -197,3 +197,61 @@ models:
       - {name: pct_scorers_resolved, data_type: double}
       - {name: matches_with_lineups, data_type: integer}
       - {name: pct_lineup_players_resolved, data_type: double}
+
+  - name: fct_coach_spell
+    description: One coaching stint of a person at a team. role = head_coach (also when Wikidata gives none), caretaker, player_coach, assistant or other.
+    columns:
+      - {name: coach_spell_id, data_type: varchar, data_tests: [unique, not_null]}
+      - {name: person_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
+      - {name: team_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_team'), field: team_id}}}]}
+      - {name: team_type, data_type: varchar}
+      - {name: role, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [head_coach, caretaker, player_coach, assistant, other]}}}]}
+      - {name: coaching_order, data_type: bigint}
+      - {name: start_date, data_type: date}
+      - {name: start_precision, data_type: integer}
+      - {name: start_year, data_type: bigint}
+      - {name: end_date, data_type: date}
+      - {name: end_precision, data_type: integer}
+      - {name: end_year, data_type: bigint}
+
+  - name: fct_honour
+    description: Winner of a football competition season as Wikidata records it (season items with "winner"). competition_qid is a Wikidata ID, not a dim_competition ID.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [season_id, winner_id]}
+    columns:
+      - {name: season_id, data_type: varchar, data_tests: [not_null]}
+      - {name: season_name, data_type: varchar}
+      - {name: competition_qid, data_type: varchar, data_tests: [not_null]}
+      - {name: competition_name, data_type: varchar}
+      - {name: start_year, data_type: bigint}
+      - {name: end_year, data_type: bigint}
+      - {name: winner_id, data_type: varchar, data_tests: [not_null]}
+      - {name: winner_name, data_type: varchar}
+      - {name: winner_kind, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [team, person, unknown]}}}]}
+
+  - name: fct_person_honour
+    description: A person's share of an honour. via = winner (won it themselves), player (at the winning club for the whole season) or coach (head coach of the winning club at season end). Derived from career spells, so approximate; club titles only.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [person_id, season_id, team_id, via]}
+    columns:
+      - {name: person_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
+      - {name: season_id, data_type: varchar, data_tests: [not_null]}
+      - {name: season_name, data_type: varchar}
+      - {name: competition_qid, data_type: varchar}
+      - {name: competition_name, data_type: varchar}
+      - {name: end_year, data_type: bigint}
+      - {name: team_id, data_type: varchar}
+      - {name: via, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [winner, player, coach]}}}]}
+
+  - name: fct_person_award
+    description: Award received by a football person (Wikidata P166). award_year is null when Wikidata has no date.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [person_id, award_id, award_year]}
+    columns:
+      - {name: person_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
+      - {name: award_id, data_type: varchar, data_tests: [not_null]}
+      - {name: award_name, data_type: varchar}
+      - {name: award_year, data_type: bigint}

@@ -52,7 +52,7 @@ def download(req: urllib.request.Request, path: pathlib.Path, attempts: int = 5)
                 shutil.copyfileobj(resp, f)
             return
         except urllib.error.HTTPError as e:
-            if e.code not in (429, 502, 503, 504) or attempt == attempts - 1:
+            if e.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
                 raise
             wait = int(e.headers.get("Retry-After") or 0) or 15 * 2**attempt
             print(f"  HTTP {e.code}, retrying in {wait}s")

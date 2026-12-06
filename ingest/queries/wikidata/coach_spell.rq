@@ -1,0 +1,16 @@
+# One row per coaching statement: "coach of sports team" (P6087) on the person, or "head coach" (P286) on the team.
+SELECT DISTINCT ?statement ?person ?team ?role ?role_label ?start_date ?start_precision ?end_date ?end_precision WHERE {
+  VALUES ?occupation { wd:Q937857 wd:Q628099 }
+  ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
+  FILTER(?sitelinks >= $MIN_SITELINKS)
+  {
+    ?person p:P6087 ?statement . ?statement ps:P6087 ?team ; wikibase:rank ?rank .
+  } UNION {
+    ?team p:P286 ?statement . ?statement ps:P286 ?person ; wikibase:rank ?rank .
+    ?any_player wdt:P54 ?team .  # a real team: season items and people also carry P286
+  }
+  FILTER(?rank != wikibase:DeprecatedRank)
+  OPTIONAL { ?statement pq:P2868 ?role . OPTIONAL { ?role rdfs:label ?role_label FILTER(LANG(?role_label) = "en") } }
+  OPTIONAL { ?statement pqv:P580 [ wikibase:timeValue ?start_date ; wikibase:timePrecision ?start_precision ] }
+  OPTIONAL { ?statement pqv:P582 [ wikibase:timeValue ?end_date ; wikibase:timePrecision ?end_precision ] }
+}

@@ -9,3 +9,10 @@ models:
     columns: [{name: team_id, data_tests: [unique, not_null]}]
   - name: stg_wikidata__country
     columns: [{name: country_id, data_tests: [unique, not_null]}]
+  - name: stg_wikidata__coach_spell
+    columns:
+      - {name: coach_spell_id, data_tests: [unique, not_null]}
+      - {name: role, data_tests: [{accepted_values: {arguments: {values: [head_coach, caretaker, player_coach, assistant, other]}}}]}
+  - name: stg_wikidata__season_winner
+    data_tests: [{unique_combination: {arguments: {columns: [season_id, winner_id]}}}]
+  - name: stg_wikidata__person_award
