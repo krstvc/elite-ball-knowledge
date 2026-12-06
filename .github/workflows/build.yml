@@ -45,9 +45,9 @@ jobs:
           cat output/todays_puzzle.json
       # Live builds on main publish to R2: an immutable dated snapshot plus a rolling "latest", under the
       # gold contract's major version. Needs repo secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
-      # and repo variable R2_BUCKET (see README, Publishing).
+      # and repo variable R2_BUCKET (see README, Publishing); skipped until R2_BUCKET is set.
       - name: Publish release to R2
-        if: env.LIVE == 'true' && github.ref == 'refs/heads/main'
+        if: env.LIVE == 'true' && github.ref == 'refs/heads/main' && vars.R2_BUCKET != ''
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
