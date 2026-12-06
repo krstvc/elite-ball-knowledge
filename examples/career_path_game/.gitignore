@@ -3,3 +3,4 @@ target/
 logs/
 output/*.json
 game.duckdb*
+.user.yml
