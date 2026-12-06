@@ -15,6 +15,6 @@ career_path_game:
       path: game.duckdb
       extensions: [httpfs]
       attach:
-        - path: "{{ env_var('EBK_URL', 'https://set-EBK_URL-to-the-release-host') }}/v1/latest/ebk.duckdb"
+        - path: "{{ env_var('EBK_URL', 'https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev') }}/v1/latest/ebk.duckdb"
           alias: ebk
           read_only: true

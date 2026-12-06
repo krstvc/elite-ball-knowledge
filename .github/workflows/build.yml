@@ -20,6 +20,7 @@ jobs:
     env:
       EBK_DATA_DIR: ${{ github.workspace }}/data
       LIVE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+      HAS_R2_KEYS: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -44,10 +45,10 @@ jobs:
           uv run dbt build --profiles-dir .
           cat output/todays_puzzle.json
       # Live builds on main publish to R2: an immutable dated snapshot plus a rolling "latest", under the
-      # gold contract's major version. Needs repo secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
-      # and repo variable R2_BUCKET (see README, Publishing); skipped until R2_BUCKET is set.
+      # gold contract's major version. Needs repo secrets R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (see README,
+      # Publishing); skipped until they are set. Public at https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev
       - name: Publish release to R2
-        if: env.LIVE == 'true' && github.ref == 'refs/heads/main' && vars.R2_BUCKET != ''
+        if: env.LIVE == 'true' && github.ref == 'refs/heads/main' && env.HAS_R2_KEYS == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -55,8 +56,8 @@ jobs:
           # aws cli >= 2.23 sends checksums R2 rejects
           AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
           AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
-          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-          BUCKET: ${{ vars.R2_BUCKET }}
+          ENDPOINT: https://87a61ee533c0d9859301297d0d452e0b.r2.cloudflarestorage.com
+          BUCKET: elite-ball-knowledge
           MAJOR: v1
         run: |
           (cd dbt && uv run dbt docs generate --static --profiles-dir .)

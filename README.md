@@ -90,7 +90,7 @@ my_game:
       path: game.duckdb
       extensions: [httpfs]
       attach:
-        - path: https://<release host>/v1/latest/ebk.duckdb   # or v1/<YYYY-MM-DD>/ for a fixed snapshot
+        - path: https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev/v1/latest/ebk.duckdb   # or v1/<YYYY-MM-DD>/
           alias: ebk
           read_only: true
 ```
@@ -105,21 +105,21 @@ Then `{{ source('ebk', 'dim_person') }}` and:
 | `ebk.fame_between(lo, hi, alias)` | difficulty filter on `fame_percentile` |
 
 Each release folder also has `gold/<table>.parquet` for tools other than DuckDB, `manifest.json` (dbt
-manifest) and `docs/index.html` (the dbt docs site with every column described).
+manifest) and `docs/index.html` (the dbt docs site with every column described):
+https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev/v1/latest/docs/index.html
 
 ## Publishing
 
-The weekly live build on `main` publishes to Cloudflare R2: `v1/<YYYY-MM-DD>/` (a snapshot that never
+The weekly live build on `main` publishes to Cloudflare R2 (bucket `elite-ball-knowledge`): `v1/<YYYY-MM-DD>/` (a snapshot that never
 changes) and `v1/latest/`. `v1` is the gold contract's major version; a breaking change publishes under `v2/`
 and the package goes to `2.0.0`. A release is ~1 GB, most of it `fct_teammate_pair`.
 
-One-time setup:
+One-time setup (the bucket, public r2.dev access and a 30-day lifecycle rule on `v1/20` are done):
 
-1. Create an R2 bucket and allow public access (its r2.dev URL or a custom domain is the release host).
-2. Add a lifecycle rule deleting objects under `v1/20` after 30 days, so old snapshots don't pile up.
-3. Create an R2 API token with Object Read & Write on the bucket.
-4. In the GitHub repo settings, add secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
-   variable `R2_BUCKET`, then run the build workflow by hand (Actions > build > Run workflow) to publish.
+1. Create an R2 API token with Object Read & Write on the bucket.
+2. Add its keys as GitHub repo secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. Until then the
+   publish step is skipped.
+3. Run the build workflow by hand (Actions > build > Run workflow) on `main` to publish the first release.
 
 Package a release locally with `uv run python scripts/export_release.py release/` after a `dbt build`.
 
