@@ -37,3 +37,7 @@ Match entities on IDs (QIDs), not names: e.g. Real Madrid is labelled "Real Madr
 | Wikidata via QLever | CC0 | in use |
 | openfootball | CC0 | Phase 2 |
 | engsoccerdata | GPL-2+ | needs a decision before use: publishing derived data may carry GPL obligations |
+
+## License
+
+MIT, see [LICENSE](LICENSE). Data from the sources keeps its own license (see Sources).
