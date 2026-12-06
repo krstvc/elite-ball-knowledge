@@ -18,7 +18,7 @@ import urllib.request
 
 import duckdb
 
-from wikidata import DATA_DIR, download
+from wikidata import DATA_DIR, download, log, setup_logging
 
 REPOS = ["football.json", "worldcup.json", "euro.json"]  # all CC0
 
@@ -45,6 +45,7 @@ def rows_from_tarball(repo: str, data: bytes) -> list[dict]:
 
 
 def main() -> None:
+    setup_logging()
     rows = []
     with tempfile.TemporaryDirectory() as tmp:
         for repo in REPOS:
@@ -53,7 +54,7 @@ def main() -> None:
             repo_rows = rows_from_tarball(repo, tgz.read_bytes())
             if not repo_rows:
                 raise RuntimeError(f"{repo}: no match files found, refusing to land an empty snapshot")
-            print(f"{repo}: {len(repo_rows):,} matches")
+            log.info("%s: %s matches", repo, f"{len(repo_rows):,}")
             rows += repo_rows
         ndjson = pathlib.Path(tmp, "matches.ndjson")
         ndjson.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
