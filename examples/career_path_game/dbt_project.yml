@@ -1,0 +1,10 @@
+# Example game project: builds a daily career-path puzzle and grid-game cells on the ebk package.
+# Also CI's end-to-end test of the package against a fresh platform build.
+name: career_path_game
+version: 1.0.0
+config-version: 2
+profile: career_path_game
+
+models:
+  career_path_game:
+    +materialized: table

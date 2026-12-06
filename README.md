@@ -64,6 +64,65 @@ Honours come from Wikidata's season items, so `fct_honour.competition_qid` is a 
 the whole season (by date when Wikidata has exact dates, else by year), which misses mid-season arrivals rather
 than over-counting. National-team titles are not passed to players yet.
 
+## Build a game on it
+
+Game projects are separate dbt projects that read the published gold layer and use the `ebk` package:
+sources for every gold table, plus macros for common game shapes. `examples/career_path_game` is a working
+example (a daily "guess the player from their clubs" puzzle and grid-game cells), and CI builds it on every run.
+
+`packages.yml`, pinned to a release tag:
+
+```yaml
+packages:
+  - git: https://github.com/krstvc/elite-ball-knowledge.git
+    subdirectory: packages/ebk
+    revision: v1.0.0
+```
+
+`profiles.yml`, attaching the published data read-only (DuckDB fetches only the parts a query reads):
+
+```yaml
+my_game:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: game.duckdb
+      extensions: [httpfs]
+      attach:
+        - path: https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev/v1/latest/ebk.duckdb   # or v1/<YYYY-MM-DD>/
+          alias: ebk
+          read_only: true
+```
+
+Then `{{ source('ebk', 'dim_person') }}` and:
+
+| Macro | Returns |
+|---|---|
+| `ebk.career_path(person_filter, min_clubs, include_loans)` | one row per person: senior clubs in order |
+| `ebk.grid_cells(attributes, min_answers)` | attribute pairs with enough people in common (grid games) |
+| `ebk.daily_pick(relation, id_column, game_key, day, n)` | the same pick for everyone on a given day |
+| `ebk.fame_between(lo, hi, alias)` | difficulty filter on `fame_percentile` |
+
+Each release folder also has `gold/<table>.parquet` for tools other than DuckDB, `manifest.json` (dbt
+manifest) and `docs/index.html` (the dbt docs site with every column described):
+https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev/v1/latest/docs/index.html
+
+## Publishing
+
+The weekly live build on `main` publishes to Cloudflare R2 (bucket `elite-ball-knowledge`): `v1/<YYYY-MM-DD>/` (a snapshot that never
+changes) and `v1/latest/`. `v1` is the gold contract's major version; a breaking change publishes under `v2/`
+and the package goes to `2.0.0`. A release is ~1 GB, most of it `fct_teammate_pair`.
+
+One-time setup (the bucket, public r2.dev access and a 30-day lifecycle rule on `v1/20` are done):
+
+1. Create an R2 API token with Object Read & Write on the bucket.
+2. Add its keys as GitHub repo secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`. Until then the
+   publish step is skipped.
+3. Run the build workflow by hand (Actions > build > Run workflow) on `main` to publish the first release.
+
+Package a release locally with `uv run python scripts/export_release.py release/` after a `dbt build`.
+
 ## Sources
 
 | Source | License | Status |

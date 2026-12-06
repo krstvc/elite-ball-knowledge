@@ -1,0 +1,20 @@
+career_path_game:
+  target: local
+  outputs:
+    # the platform's own build next door (what CI runs)
+    local:
+      type: duckdb
+      path: game.duckdb
+      attach:
+        - path: "{{ env_var('EBK_DATA_DIR', '../../data') }}/warehouse.duckdb"
+          alias: ebk
+          read_only: true
+    # the published release, read over HTTPS: dbt build --target release
+    release:
+      type: duckdb
+      path: game.duckdb
+      extensions: [httpfs]
+      attach:
+        - path: "{{ env_var('EBK_URL', 'https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev') }}/v1/latest/ebk.duckdb"
+          alias: ebk
+          read_only: true

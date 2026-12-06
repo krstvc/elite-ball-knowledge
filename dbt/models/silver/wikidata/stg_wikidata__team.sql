@@ -1,5 +1,5 @@
 -- One row per team. Type comes from its "instance of" labels, plus the team name for youth sides
--- (many U-20/U-23 teams are typed only as "national association football team").
+-- (many U-20/U-23 teams are typed only as "national association football team") and reserve sides.
 -- shortcut: label-based classification; replace with a seed of P31 QIDs if misclassification shows up.
 with teams as (
     select
@@ -23,7 +23,10 @@ select
         when is_national then 'national'
         else 'club'
     end as team_type,
-    is_reserve,
+    -- reserve sides often lack the "reserve team" type: "Borussia Dortmund II" is one when "Borussia Dortmund"
+    -- is a team too ("Willem II" is not, there is no "Willem")
+    is_reserve or coalesce(regexp_matches(name, ' (II|III|B|C)$')
+        and regexp_replace(name, ' (II|III|B|C)$', '') in (select name from teams where name is not null), false) as is_reserve,
     is_women,
     country_id,
     sitelinks

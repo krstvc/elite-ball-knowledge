@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: ebk
+    description: >
+      The Elite Ball Knowledge gold layer, attached read-only as database `ebk` (see the README for the
+      profile). IDs are Wikidata QIDs. Full column docs: the docs site published with each release.
+    database: "{{ var('ebk_database', 'ebk') }}"
+    schema: gold
+    tables:
+      - {name: dim_person, description: "Players, managers and their relatives; fame_percentile for difficulty"}
+      - {name: dim_team, description: "Clubs and national teams"}
+      - {name: dim_nation, description: "Countries, including dissolved ones"}
+      - {name: dim_competition, description: "Competitions with match data (openfootball IDs such as en.1)"}
+      - {name: fct_career_spell, description: "Person x team stints, in career_order"}
+      - {name: fct_coach_spell, description: "Person x team coaching stints"}
+      - {name: fct_teammate_pair, description: "People at the same team at the same time, both directions"}
+      - {name: fct_person_relation, description: "Family edges, both directions"}
+      - {name: fct_person_fact, description: "Long-tail trivia, one fact per row"}
+      - {name: fct_person_award, description: "Awards received"}
+      - {name: fct_honour, description: "Competition season winners"}
+      - {name: fct_person_honour, description: "A person's share of an honour: winner, player or coach"}
+      - {name: fct_match, description: "Match results"}
+      - {name: fct_match_goal, description: "Goals with scorers"}
+      - {name: fct_match_lineup, description: "Players in match lineups"}
+      - {name: fct_standing, description: "Final league tables"}
+      - {name: coverage, description: "How much match data each competition season has, and how much resolved to IDs"}

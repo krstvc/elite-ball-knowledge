@@ -20,6 +20,7 @@ jobs:
     env:
       EBK_DATA_DIR: ${{ github.workspace }}/data
       LIVE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+      HAS_R2_KEYS: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -37,4 +38,30 @@ jobs:
       - name: dbt build (models, contracts, data tests, unit tests, golden facts)
         working-directory: dbt
         run: uv run dbt build --profiles-dir .
-      # Phase 4: on schedule, upload data/warehouse.duckdb (gold) + Parquet + manifest to R2 and tag a release.
+      - name: Example game on the ebk package (end-to-end test of what consumers get)
+        working-directory: examples/career_path_game
+        run: |
+          uv run dbt deps --profiles-dir .
+          uv run dbt build --profiles-dir .
+          cat output/todays_puzzle.json
+      # Live builds on main publish to R2: an immutable dated snapshot plus a rolling "latest", under the
+      # gold contract's major version. Needs repo secrets R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (see README,
+      # Publishing); skipped until they are set. Public at https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev
+      - name: Publish release to R2
+        if: env.LIVE == 'true' && github.ref == 'refs/heads/main' && env.HAS_R2_KEYS == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # aws cli >= 2.23 sends checksums R2 rejects
+          AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+          AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+          ENDPOINT: https://87a61ee533c0d9859301297d0d452e0b.r2.cloudflarestorage.com
+          BUCKET: elite-ball-knowledge
+          MAJOR: v1
+        run: |
+          (cd dbt && uv run dbt docs generate --static --profiles-dir .)
+          uv run python scripts/export_release.py release
+          snapshot="s3://$BUCKET/$MAJOR/$(date -u +%F)"
+          aws s3 cp release "$snapshot" --recursive --endpoint-url "$ENDPOINT"
+          aws s3 sync release "s3://$BUCKET/$MAJOR/latest" --delete --endpoint-url "$ENDPOINT"
