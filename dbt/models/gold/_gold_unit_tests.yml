@@ -45,31 +45,84 @@ unit_tests:
     given:
       - input: ref('fct_honour')
         rows:
-          - {season_id: s2223, season_name: "2022–23 League", competition_qid: league, competition_name: League, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team}
-          - {season_id: final21, season_name: "2020 Super Cup", competition_qid: cup, competition_name: Cup, start_year: 2021, end_year: 2021, winner_id: club, winner_kind: team}
+          - {season_id: s2223, season_name: "2022–23 League", competition_qid: league, competition_name: League, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team, team_id: club}
+          - {season_id: final21, season_name: "2020 Super Cup", competition_qid: cup, competition_name: Cup, start_year: 2021, end_year: 2021, winner_id: club, winner_kind: team, team_id: club}
+          - {season_id: wc22, season_name: "2022 World Cup", competition_qid: wc, competition_name: World Cup, start_year: 2022, end_year: 2022, winner_id: nat, winner_kind: team, team_id: nat, competition_id: worldcup, season: "2022"}
       - input: ref('stg_wikidata__season_winner')
         rows:
-          - {season_id: s2223, winner_id: club, start_date: null, end_date: null, point_in_time: null}
-          - {season_id: final21, winner_id: club, start_date: null, end_date: null, point_in_time: 2021-01-13}
+          - {season_id: s2223, competition_id: league, winner_id: club, start_date: null, end_date: null, point_in_time: null}
+          - {season_id: final21, competition_id: cup, winner_id: club, start_date: null, end_date: null, point_in_time: 2021-01-13}
+          - {season_id: wc22, competition_id: wc, winner_id: nat, start_date: 2022-11-20, end_date: 2022-12-18, point_in_time: null}
       - input: ref('dim_team')
         rows:
           - {team_id: club, team_type: club}
+          - {team_id: nat, team_type: national}
       - input: ref('dim_person')
-        rows: [{person_id: stayer}, {person_id: summer_signing}, {person_id: left_2022}, {person_id: precise_late}, {person_id: boss}]
+        rows: [{person_id: stayer}, {person_id: summer_signing}, {person_id: left_2022}, {person_id: precise_late}, {person_id: boss}, {person_id: squad_member}, {person_id: capped}]
       - input: ref('int_career_spell_span')
         rows:
           - {person_id: stayer, team_id: club, start_date: 2020-01-01, end_date: 2024-01-01, start_year: 2020, end_year_effective: 2024, is_precise: false}
           - {person_id: summer_signing, team_id: club, start_date: 2023-01-01, end_date: null, start_year: 2023, end_year_effective: 2026, is_precise: false}
           - {person_id: left_2022, team_id: club, start_date: 2018-01-01, end_date: 2022-01-01, start_year: 2018, end_year_effective: 2022, is_precise: false}
           - {person_id: precise_late, team_id: club, start_date: 2021-08-01, end_date: 2023-06-30, start_year: 2021, end_year_effective: 2023, is_precise: true}
+          - {person_id: capped, team_id: nat, start_date: 2015-01-01, end_date: null, start_year: 2015, end_year_effective: 2026, is_precise: false}
       - input: ref('stg_wikidata__coach_spell')
         rows:
           - {person_id: boss, team_id: club, role: head_coach, start_date: 2022-07-01, end_date: null}
+      - input: ref('fct_match')
+        rows:
+          - {match_id: final, competition_id: worldcup, season: "2022"}
+      - input: ref('fct_match_lineup')
+        rows:
+          - {match_id: final, team_id: nat, person_id: squad_member}
+          - {match_id: final, team_id: nat, person_id: null}
     expect:
-      # summer_signing (2023) and left_2022 miss 2022–23; precise_late joined after the January 2021 final
+      # summer_signing (2023) and left_2022 miss 2022–23; precise_late joined after the January 2021 final;
+      # a national-team spell (capped) is not a World Cup squad: only lineups count
       rows:
         - {person_id: stayer, season_id: s2223, via: player}
         - {person_id: stayer, season_id: final21, via: player}
         - {person_id: left_2022, season_id: final21, via: player}
         - {person_id: precise_late, season_id: s2223, via: player}
         - {person_id: boss, season_id: s2223, via: coach}
+        - {person_id: squad_member, season_id: wc22, via: player}
+
+  - name: honour_goes_to_the_team_careers_are_recorded_on
+    model: fct_honour
+    given:
+      - input: ref('stg_wikidata__season_winner')
+        rows:
+          # Wikidata names the club association, which is "part of" the football team
+          - {season_id: s1, season_name: "2022–23 Bundesliga", competition_id: bl, winner_id: assoc, winner_name: "FC Bayern München", related_ids: [football, womens], start_year: 2022, end_year: 2023}
+          # the winner is itself the football team: its parts have fewer careers
+          - {season_id: s2, season_name: "2021–22 Bundesliga", competition_id: bl, winner_id: football, winner_name: "FC Bayern Munich", related_ids: [assoc], start_year: 2021, end_year: 2022}
+          # nothing known about it
+          - {season_id: s3, season_name: "1911–12 Kreisliga", competition_id: other, winner_id: ghost, winner_name: "Ghost FC", related_ids: [], start_year: 1911, end_year: 1912}
+          # the women's team is part of the club too, but its title stays with the women's team
+          - {season_id: s4, season_name: "2022–23 Frauen-Bundesliga", competition_id: fbl, winner_id: womens, winner_name: "FC Bayern Munich (women)", related_ids: [football], start_year: 2022, end_year: 2023}
+      - input: ref('fct_career_spell')
+        rows:
+          - {team_id: football, person_id: a}
+          - {team_id: football, person_id: b}
+          - {team_id: football, person_id: c}
+          - {team_id: womens, person_id: d}
+          - {team_id: assoc, person_id: e}
+      - input: ref('dim_team')
+        rows:
+          - {team_id: football, name: FC Bayern Munich, is_women: false, is_reserve: false}
+          - {team_id: womens, name: FC Bayern Munich (women), is_women: true, is_reserve: false}
+          - {team_id: assoc, name: FC Bayern München, is_women: false, is_reserve: false}
+      - input: ref('dim_person')
+        rows: []
+      - input: ref('dim_competition')
+        rows:
+          - {competition_id: de.1, competition_qid: bl}
+      - input: ref('fct_match')
+        rows:
+          - {competition_id: de.1, season: 2022-23}
+    expect:
+      rows:
+        - {season_id: s1, winner_id: assoc, team_id: football, winner_kind: team, competition_id: de.1, season: 2022-23}
+        - {season_id: s2, winner_id: football, team_id: football, winner_kind: team, competition_id: null, season: null}
+        - {season_id: s3, winner_id: ghost, team_id: null, winner_kind: unknown, competition_id: null, season: null}
+        - {season_id: s4, winner_id: womens, team_id: womens, winner_kind: team, competition_id: null, season: null}

@@ -32,7 +32,13 @@ expected_honours(competition_qid, end_year, winner_id, note) as (values
 ),
 expected_person_honours(person_id, competition_qid, end_year, via, note) as (values
     ('Q615', 'Q18756', 2015, 'player', 'Messi won the 2014-15 Champions League with Barcelona'),
-    ('Q164038', 'Q18756', 2023, 'coach', 'Guardiola won the 2022-23 Champions League as coach')
+    ('Q164038', 'Q18756', 2023, 'coach', 'Guardiola won the 2022-23 Champions League as coach'),
+    ('Q615', 'Q19317', 2022, 'player', 'Messi won the 2022 World Cup (from the final lineups)'),
+    ('Q43666', 'Q82595', 2013, 'player', 'Thomas Muller won the 2012-13 Bundesliga (Wikidata names the club association)')
+),
+expected_honour_links(competition_qid, end_year, competition_id, season, note) as (values
+    ('Q9448', 2024, 'en.1', '2023-24', 'Premier League 2023-24 links to the en.1 match data'),
+    ('Q260858', 2021, 'euro', '2020', 'Euro 2020, played in 2021, links to the euro 2020 match data')
 ),
 expected_awards(person_id, award_id, note) as (values
     ('Q615', 'Q166177', 'Messi won the Ballon d''Or')
@@ -83,3 +89,9 @@ where not exists (
 union all
 select note from expected_awards e
 where not exists (select 1 from {{ ref('fct_person_award') }} a where a.person_id = e.person_id and a.award_id = e.award_id)
+union all
+select note from expected_honour_links e
+where not exists (
+    select 1 from {{ ref('fct_honour') }} h
+    where (h.competition_qid, h.end_year, h.competition_id, h.season) = (e.competition_qid, e.end_year, e.competition_id, e.season)
+)

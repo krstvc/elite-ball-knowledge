@@ -7,7 +7,8 @@ with teams as (
         min(coalesce(label_en, label_mul)) as name,
         coalesce(bool_or(instance_of_label ilike '%national%team%'), false) as is_national,
         coalesce(bool_or(instance_of_label ilike '%under-%' or instance_of_label ilike '%youth%' or instance_of_label ilike '%olympic%'), false) as is_youth_typed,
-        coalesce(bool_or(instance_of_label in ('reserve team', 'farm team')), false) as is_reserve,
+        coalesce(bool_or(instance_of_label in ('reserve team', 'farm team', 'association football academy', 'youth system')
+            or instance_of_label ilike 'under-%'), false) as is_reserve,
         coalesce(bool_or(instance_of_label ilike 'women%'), false) as is_women,
         min({{ qid('country') }}) as country_id,
         max(cast(sitelinks as int)) as sitelinks
@@ -23,10 +24,13 @@ select
         when is_national then 'national'
         else 'club'
     end as team_type,
-    -- reserve sides often lack the "reserve team" type: "Borussia Dortmund II" is one when "Borussia Dortmund"
-    -- is a team too ("Willem II" is not, there is no "Willem")
-    is_reserve or coalesce(regexp_matches(name, ' (II|III|B|C)$')
-        and regexp_replace(name, ' (II|III|B|C)$', '') in (select name from teams where name is not null), false) as is_reserve,
+    -- reserve and youth sides often lack those types: "Borussia Dortmund II" is one when "Borussia Dortmund" is a
+    -- team too ("Willem II" is not, there is no "Willem"); "Chelsea F.C. Reserves and Academy", "Real Madrid Juvenil A"
+    is_reserve
+        or coalesce(regexp_matches(name, ' (II|III|B|C)$')
+            and regexp_replace(name, ' (II|III|B|C)$', '') in (select name from teams where name is not null), false)
+        or coalesce(not is_national and regexp_matches(name, '(?i)\b(reserves|youth|juvenil|primavera|development squad)\b|\bU-?\d{2}\b'), false)
+        as is_reserve,
     is_women,
     country_id,
     sitelinks
