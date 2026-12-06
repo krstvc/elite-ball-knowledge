@@ -9,6 +9,7 @@ Output: $EBK_DATA_DIR/bronze/wikidata/<entity>/load_date=YYYY-MM-DD/data.parquet
 
 import argparse
 import datetime as dt
+import logging
 import os
 import pathlib
 import re
@@ -43,6 +44,12 @@ PREFIX schema: <http://schema.org/>
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 """
 
+log = logging.getLogger("ebk")
+
+
+def setup_logging() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+
 
 def download(req: urllib.request.Request, path: pathlib.Path, attempts: int = 5) -> None:
     # public endpoint: back off on rate limits (429) and transient server errors
@@ -55,7 +62,7 @@ def download(req: urllib.request.Request, path: pathlib.Path, attempts: int = 5)
             if e.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
                 raise
             wait = int(e.headers.get("Retry-After") or 0) or 15 * 2**attempt
-            print(f"  HTTP {e.code}, retrying in {wait}s")
+            log.warning("HTTP %s (attempt %d/%d), retrying in %ds", e.code, attempt + 1, attempts, wait)
             time.sleep(wait)
 
 
@@ -86,7 +93,7 @@ def fetch(entity: str, min_sitelinks: int, load_date: str) -> int:
                 break
             csvs.append(path)
             rows += page_rows
-            print(f"  {entity}: page {len(csvs)}, {rows:,} rows, {time.monotonic() - t0:.0f}s")
+            log.info("%s: page %d, %s rows, %.0fs", entity, len(csvs), f"{rows:,}", time.monotonic() - t0)
         if rows == 0:
             raise RuntimeError(f"{entity}: query returned 0 rows, refusing to land an empty snapshot")
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -100,9 +107,11 @@ def main() -> None:
     ap.add_argument("--min-sitelinks", type=int, default=0)
     ap.add_argument("--only", nargs="*", choices=entities)
     args = ap.parse_args()
+    setup_logging()
     load_date = dt.date.today().isoformat()
     for entity in args.only or entities:
-        print(f"{entity}: {fetch(entity, args.min_sitelinks, load_date):,} rows")
+        log.info("%s: fetching", entity)
+        log.info("%s: done, %s rows", entity, f"{fetch(entity, args.min_sitelinks, load_date):,}")
 
 
 if __name__ == "__main__":

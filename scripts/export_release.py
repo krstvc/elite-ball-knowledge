@@ -17,7 +17,7 @@ import duckdb
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ingest"))
-from wikidata import DATA_DIR  # noqa: E402
+from wikidata import DATA_DIR, log, setup_logging  # noqa: E402
 
 TARGET = ROOT / "dbt" / "target"
 
@@ -48,6 +48,7 @@ def export(warehouse: pathlib.Path, out: pathlib.Path) -> dict[str, int]:
 
 
 def main() -> None:
+    setup_logging()
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "release")
     counts = export(DATA_DIR / "warehouse.duckdb", out)
     shutil.copy(TARGET / "manifest.json", out / "manifest.json")
@@ -55,7 +56,7 @@ def main() -> None:
         (out / "docs").mkdir(exist_ok=True)
         shutil.copy(TARGET / "static_index.html", out / "docs" / "index.html")
     for t, n in counts.items():
-        print(f"{t}: {n:,} rows")
+        log.info("%s: %s rows", t, f"{n:,}")
 
 
 if __name__ == "__main__":
