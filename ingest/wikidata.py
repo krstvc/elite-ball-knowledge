@@ -70,7 +70,7 @@ def fetch(entity: str, min_sitelinks: int, load_date: str) -> int:
         # So: page through the cached result, pause as long as each page took, and use offset = rows received
         # so far, so a page cut at a line break is re-requested from where it stopped. A mid-line cut fails
         # the strict parse below.
-        csvs, rows = [], 0
+        csvs, rows, t0 = [], 0, time.monotonic()
         while True:
             req = urllib.request.Request(
                 ENDPOINT,
@@ -86,6 +86,7 @@ def fetch(entity: str, min_sitelinks: int, load_date: str) -> int:
                 break
             csvs.append(path)
             rows += page_rows
+            print(f"  {entity}: page {len(csvs)}, {rows:,} rows, {time.monotonic() - t0:.0f}s")
         if rows == 0:
             raise RuntimeError(f"{entity}: query returned 0 rows, refusing to land an empty snapshot")
         out_dir.mkdir(parents=True, exist_ok=True)
