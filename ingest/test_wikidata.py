@@ -1,9 +1,12 @@
+import datetime as dt
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
 import duckdb
 
+import wikidata
 from wikidata import CSV_OPTS
 
 
@@ -22,6 +25,65 @@ class CsvDialect(unittest.TestCase):
                 "where person = 'Qx'"
             ).fetchall()
         self.assertEqual(row, [("Bojan Krkić, Sr.", "http://x/Q6581097", "3")])
+
+
+class Resume(unittest.TestCase):
+    """fetch / plan against a fake endpoint that serves `total` rows in pages of 2."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.data = pathlib.Path(tmp.name)
+        for target, value in [("DATA_DIR", self.data), ("PAGE", 2), ("QUERIES", self.data / "q")]:
+            patcher = mock.patch.object(wikidata, target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        (self.data / "q").mkdir()
+        (self.data / "q" / "t.rq").write_text("SELECT ?a WHERE { ?a ?b ?c }")
+        self.calls = 0
+
+    def serve(self, total):
+        def download(req, path, deadline=None):
+            self.calls += 1
+            offset = int(req.data.decode().rsplit("OFFSET+", 1)[1])
+            path.write_text("a\n" + "".join(f"Q{i}\n" for i in range(offset, min(offset + 2, total))))
+        return mock.patch.object(wikidata, "download", download)
+
+    def snapshot(self, day, rows):
+        out = self.data / "bronze" / "wikidata" / "t" / f"load_date={day}"
+        out.mkdir(parents=True)
+        duckdb.sql(f"copy (select 'Q' || range as a from range({rows})) to '{out / 'data.parquet'}' (format parquet)")
+
+    def test_without_a_previous_snapshot_a_short_page_is_confirmed_by_an_empty_one(self):
+        with self.serve(5):
+            self.assertEqual(wikidata.fetch("t", 0, "2026-12-07"), 5)
+        self.assertEqual(self.calls, 4)  # 2 + 2 + 1 + empty
+
+    def test_short_page_in_line_with_last_snapshot_ends_the_table(self):
+        self.snapshot("2026-11-30", 5)
+        with self.serve(5):
+            self.assertEqual(wikidata.fetch("t", 0, "2026-12-07"), 5)
+        self.assertEqual(self.calls, 3)
+
+    def test_short_page_well_below_last_snapshot_keeps_paging(self):
+        self.snapshot("2026-11-30", 50)
+        with self.serve(5):
+            self.assertEqual(wikidata.fetch("t", 0, "2026-12-07"), 5)
+        self.assertEqual(self.calls, 4)
+
+    def test_past_deadline_raises_before_requesting(self):
+        with self.serve(5), self.assertRaises(wikidata.DeadlineReached):
+            wikidata.fetch("t", 0, "2026-12-07", deadline=0)
+        self.assertEqual(self.calls, 0)
+
+    def test_plan_skips_fresh_tables_and_fetches_oldest_first(self):
+        for name, day in [("fresh", "2026-12-05"), ("old", "2026-11-23"), ("older", "2026-11-16")]:
+            out = self.data / "bronze" / "wikidata" / name / f"load_date={day}"
+            out.mkdir(parents=True)
+            (out / "data.parquet").touch()
+        plan = wikidata.plan(["fresh", "missing", "old", "older"], dt.date(2026, 12, 7), max_age_days=5)
+        self.assertEqual(plan, ["missing", "older", "old"])
+        self.assertEqual(len(wikidata.plan(["fresh", "old"], dt.date(2026, 12, 7), max_age_days=0)), 2)
 
 
 if __name__ == "__main__":

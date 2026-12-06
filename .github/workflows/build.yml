@@ -17,27 +17,59 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # a live run can wait on QLever's hourly query budget (600s per hour per client) more than once
+    # A live run waits on QLever's hourly query budget (600s per hour per client), and a full Wikidata load
+    # takes longer than GitHub's 6h job limit. So bronze is kept on R2 between runs: each run fetches the
+    # stalest tables until its deadline, the rest keep last week's snapshot, and the next run picks them up.
     timeout-minutes: 360
     env:
       EBK_DATA_DIR: ${{ github.workspace }}/data
       PYTHONUNBUFFERED: "1"  # stream ingest progress to the live log instead of buffering it
       LIVE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-      HAS_R2_KEYS: ${{ secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
+      # live builds on main read and write bronze on R2 and publish there; needs repo secrets R2_ACCESS_KEY_ID and
+      # R2_SECRET_ACCESS_KEY (see README, Publishing). Public at https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev
+      USE_R2: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' }}
+      AWS_DEFAULT_REGION: auto
+      # aws cli >= 2.23 sends checksums R2 rejects
+      AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+      AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
+      ENDPOINT: https://87a61ee533c0d9859301297d0d452e0b.r2.cloudflarestorage.com
+      BUCKET: elite-ball-knowledge
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - name: Ingest unit tests
         run: uv run python -m unittest discover -s ingest
+      - name: Restore bronze from R2
+        id: restore
+        if: env.USE_R2 == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: aws s3 sync "s3://$BUCKET/bronze" data/bronze --endpoint-url "$ENDPOINT" --only-show-errors
       - name: Load bronze (live Wikidata + openfootball on schedule/dispatch, committed sample otherwise)
+        # backstop if a QLever request hangs past the ingest's own deadline; saving bronze still runs
+        timeout-minutes: 320
         run: |
           if [ "$LIVE" = "true" ]; then
-            uv run python ingest/wikidata.py
+            # skip tables fetched in the last 5 days, stalest first, and stop after 4h to leave time to build
+            uv run python ingest/wikidata.py --max-age-days 5 --deadline-minutes 240
             uv run python ingest/openfootball.py
           else
             mkdir -p data && cp -R fixtures/bronze data/
           fi
+      # Runs even if the ingest failed, so a run never loses the tables it did fetch. Only after a successful
+      # restore: syncing with --delete from an empty folder would wipe bronze on R2.
+      - name: Save bronze to R2 (newest snapshot per table)
+        if: always() && steps.restore.outcome == 'success'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          for table in data/bronze/*/*/; do
+            ls -d "$table"load_date=* | sort | head -n -1 | xargs -r rm -rf
+          done
+          aws s3 sync data/bronze "s3://$BUCKET/bronze" --delete --endpoint-url "$ENDPOINT" --only-show-errors
       - name: dbt build (models, contracts, data tests, unit tests, golden facts)
         working-directory: dbt
         run: uv run dbt build --profiles-dir .
@@ -48,19 +80,12 @@ jobs:
           uv run dbt build --profiles-dir .
           cat output/todays_puzzle.json
       # Live builds on main publish to R2: an immutable dated snapshot plus a rolling "latest", under the
-      # gold contract's major version. Needs repo secrets R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (see README,
-      # Publishing); skipped until they are set. Public at https://pub-b0dd435723bb4e90a419a059508b0acd.r2.dev
+      # gold contract's major version.
       - name: Publish release to R2
-        if: env.LIVE == 'true' && github.ref == 'refs/heads/main' && env.HAS_R2_KEYS == 'true'
+        if: env.USE_R2 == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          # aws cli >= 2.23 sends checksums R2 rejects
-          AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
-          AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
-          ENDPOINT: https://87a61ee533c0d9859301297d0d452e0b.r2.cloudflarestorage.com
-          BUCKET: elite-ball-knowledge
           MAJOR: v1
         run: |
           (cd dbt && uv run dbt docs generate --static --profiles-dir .)
