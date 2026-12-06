@@ -123,6 +123,11 @@ CI (`.github/workflows/build.yml`) builds the sample and the example game on eve
 on manual runs, it ingests everything live, rebuilds, and publishes to Cloudflare R2 (bucket
 `elite-ball-knowledge`, keys in repo secrets `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`).
 
+QLever's public endpoint allows each client 600s of query time per hour, and a full Wikidata load takes
+longer than GitHub's 6h job limit. So the live build keeps bronze on R2 (`bronze/`, newest snapshot per table)
+between runs: it fetches the tables more than 5 days old, stalest first, stops after 4h, and saves what it
+got even if a later step fails. Tables it didn't reach keep their previous snapshot until the next run.
+
 ## Build it yourself
 
 On the committed sample (~4k famous people, every World Cup and Euro, two seasons of league football):
@@ -139,7 +144,7 @@ Fresh data:
 
 ```bash
 uv run python ingest/wikidata.py --min-sitelinks 40   # famous-people sample, ~3 min
-uv run python ingest/wikidata.py                      # everyone, ~15 min
+uv run python ingest/wikidata.py                      # everyone, hours (QLever's hourly query budget)
 uv run python ingest/openfootball.py                  # all openfootball matches, seconds
 uv run python -m unittest discover -s ingest          # ingest tests
 uv run python scripts/export_release.py release/      # package a release after dbt build
