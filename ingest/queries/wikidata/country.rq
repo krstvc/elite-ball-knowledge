@@ -4,7 +4,7 @@ SELECT DISTINCT ?country ?label_en ?label_mul ?iso2 ?dissolved WHERE {
     SELECT DISTINCT ?country WHERE {
       VALUES ?occupation { wd:Q937857 wd:Q628099 }
       ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sl .
-      FILTER(?sl >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+      FILTER(?sl >= $MIN_SITELINKS)
       { ?person wdt:P27|wdt:P1532 ?country } UNION { ?person p:P54/ps:P54/wdt:P17 ?country }
     }
   }

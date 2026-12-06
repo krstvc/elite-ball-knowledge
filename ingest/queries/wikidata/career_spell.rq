@@ -2,7 +2,7 @@
 SELECT DISTINCT ?statement ?person ?team ?start_date ?start_precision ?end_date ?end_precision ?appearances ?goals ?acquisition WHERE {
   VALUES ?occupation { wd:Q937857 wd:Q628099 }
   ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
-  FILTER(?sitelinks >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+  FILTER(?sitelinks >= $MIN_SITELINKS)
   ?person p:P54 ?statement . ?statement ps:P54 ?team ; wikibase:rank ?rank .
   FILTER(?rank != wikibase:DeprecatedRank)
   OPTIONAL { ?statement pqv:P580 [ wikibase:timeValue ?start_date ; wikibase:timePrecision ?start_precision ] }

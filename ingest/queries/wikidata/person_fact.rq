@@ -2,7 +2,7 @@
 SELECT DISTINCT ?person ?fact_type ?value ?value_item ?value_label WHERE {
   VALUES ?occupation { wd:Q937857 wd:Q628099 }
   ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
-  FILTER(?sitelinks >= $MIN_SITELINKS && STRENDS(STR(?person), "$CHUNK"))
+  FILTER(?sitelinks >= $MIN_SITELINKS)
   {
     BIND("nickname" AS ?fact_type)
     ?person wdt:P1449 ?value . FILTER(LANG(?value) IN ("en", "mul", ""))

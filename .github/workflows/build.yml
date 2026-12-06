@@ -8,20 +8,31 @@ on:
     - cron: "0 4 * * 1"   # weekly full refresh, Monday 04:00 UTC
   workflow_dispatch:
 
+# a newer push supersedes a running build; also keeps runs from sharing QLever's per-IP query budget
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
-      FKB_DATA_DIR: ${{ github.workspace }}/data
-      # PRs build on a famous-players sample (fast); schedule/dispatch build the full universe
-      MIN_SITELINKS: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '0' || '40' }}
+      EBK_DATA_DIR: ${{ github.workspace }}/data
+      LIVE: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
-      - name: Ingest Wikidata into bronze
-        run: uv run python ingest/wikidata.py --min-sitelinks "$MIN_SITELINKS"
+      - name: Ingest unit tests
+        run: uv run python -m unittest discover -s ingest
+      - name: Load bronze (live Wikidata on schedule/dispatch, committed sample otherwise)
+        run: |
+          if [ "$LIVE" = "true" ]; then
+            uv run python ingest/wikidata.py
+          else
+            mkdir -p data && cp -R fixtures/bronze data/
+          fi
       - name: dbt build (models, contracts, data tests, unit tests, golden facts)
         working-directory: dbt
         run: uv run dbt build --profiles-dir .

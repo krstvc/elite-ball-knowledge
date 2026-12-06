@@ -3,5 +3,5 @@ ebk:
   outputs:
     dev:
       type: duckdb
-      path: "{{ env_var('FKB_DATA_DIR', '../data') }}/warehouse.duckdb"
+      path: "{{ env_var('EBK_DATA_DIR', '../data') }}/warehouse.duckdb"
       threads: 4
