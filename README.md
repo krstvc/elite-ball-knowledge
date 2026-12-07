@@ -122,9 +122,9 @@ Medallion layers in dbt on DuckDB:
 | `scripts/export_release.py` | packages gold into a release folder |
 | `fixtures/bronze/` | a small committed sample, so CI and newcomers build without the network |
 
-CI (`.github/workflows/build.yml`) builds the sample and the example game on every push and PR. Weekly, and
-on manual runs, it ingests everything live, rebuilds, and publishes to Cloudflare R2 (bucket
-`elite-ball-knowledge`, keys in repo secrets `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`).
+CI (`.github/workflows/build.yml`) builds the sample and the example game on every push and PR. Weekly
+(Mondays, with a Thursday catch-up), and on manual runs, it ingests live, rebuilds, and publishes to
+Cloudflare R2 (bucket `elite-ball-knowledge`, keys in repo secrets `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY`).
 
 QLever's public endpoint allows each client 600s of query time per hour, and a full Wikidata load takes
 longer than GitHub's 6h job limit. So the live build keeps bronze on R2 (`bronze/`, newest snapshot per table)
