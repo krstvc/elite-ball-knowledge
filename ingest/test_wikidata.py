@@ -79,14 +79,23 @@ class Resume(unittest.TestCase):
             wikidata.fetch("t", 0, "2026-12-07", deadline=0)
         self.assertEqual(self.calls, 0)
 
+    def landed(self, name, day, columns="a"):
+        (self.data / "q" / f"{name}.rq").write_text("SELECT DISTINCT ?a ?b WHERE { ?a ?p ?b }")
+        out = self.data / "bronze" / "wikidata" / name / f"load_date={day}"
+        out.mkdir(parents=True)
+        duckdb.sql(f"copy (select {columns} from (select 1 as a, 2 as b, 3 as c)) to '{out / 'data.parquet'}' (format parquet)")
+
     def test_plan_skips_fresh_tables_and_fetches_oldest_first(self):
         for name, day in [("fresh", "2026-12-05"), ("old", "2026-11-23"), ("older", "2026-11-16")]:
-            out = self.data / "bronze" / "wikidata" / name / f"load_date={day}"
-            out.mkdir(parents=True)
-            (out / "data.parquet").touch()
+            self.landed(name, day, columns="b, a")
         plan = wikidata.plan(["fresh", "missing", "old", "older"], dt.date(2026, 12, 7), max_age_days=5)
         self.assertEqual(plan, ["missing", "older", "old"])
         self.assertEqual(len(wikidata.plan(["fresh", "old"], dt.date(2026, 12, 7), max_age_days=0)), 2)
+
+    def test_plan_refetches_a_fresh_table_whose_query_columns_changed(self):
+        self.landed("added", "2026-12-06", columns="a")
+        self.landed("removed", "2026-12-06", columns="a, b, c")
+        self.assertEqual(wikidata.plan(["added", "removed"], dt.date(2026, 12, 7), max_age_days=5), ["added", "removed"])
 
 
 class Retry(unittest.TestCase):

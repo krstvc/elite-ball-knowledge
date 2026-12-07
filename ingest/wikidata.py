@@ -88,10 +88,20 @@ def last_load_date(entity: str) -> dt.date | None:
     return dt.date.fromisoformat(snaps[-1].parent.name.removeprefix("load_date=")) if snaps else None
 
 
+def columns_changed(entity: str) -> bool:
+    """True when the query now selects other columns than the last snapshot has, e.g. after a query edit."""
+    query = (QUERIES / f"{entity}.rq").read_text()
+    selected = set(re.findall(r"\?(\w+)", re.search(r"SELECT (?:DISTINCT )?(.+?) WHERE", query).group(1)))
+    landed = {c[0] for c in duckdb.sql(f"describe select * from read_parquet('{snapshots(entity)[-1]}', hive_partitioning = false)").fetchall()}
+    if selected != landed:
+        log.info("%s: query columns changed since the last snapshot, refetching", entity)
+    return selected != landed
+
+
 def plan(entities: list[str], today: dt.date, max_age_days: int) -> list[str]:
     """Tables to fetch, oldest snapshot first, so a run that stops at its deadline leaves the freshest ones."""
     age = {e: last_load_date(e) for e in entities}
-    stale = [e for e in entities if age[e] is None or (today - age[e]).days >= max_age_days]
+    stale = [e for e in entities if age[e] is None or (today - age[e]).days >= max_age_days or columns_changed(e)]
     return sorted(stale, key=lambda e: age[e] or dt.date.min)
 
 
