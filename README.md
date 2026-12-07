@@ -98,9 +98,12 @@ Things to know:
   languages, scoped to the competition's countries, and players by name among those with a career spell at
   that team that year. Unmatched names keep a null ID. Check `coverage`: World Cup scorers resolve ~93%,
   recent league seasons 30-80% (Wikidata lags on current squads).
-- **Honours are Wikidata's.** `fct_honour.competition_qid` is a Wikidata ID, not a `dim_competition` ID.
-  `fct_person_honour` is derived: a player shares a club title when a career spell covers the whole season,
-  so mid-season arrivals are missed rather than wrongly counted. National-team titles are not passed to players yet.
+- **Honours are Wikidata's.** `fct_honour.competition_qid` is a Wikidata ID; `competition_id` and `season`
+  link a title to `fct_match` / `fct_standing` when match data covers that season. `team_id` is the team
+  careers are recorded on, which can differ from Wikidata's `winner_id` (e.g. a multi-sport club).
+  `fct_person_honour` is derived: a player shares a club title when a career spell covers the whole season, so
+  mid-season arrivals are missed rather than wrongly counted. A national-team title goes to the players in that
+  tournament's lineups, so only tournaments with lineups count (every World Cup).
 
 ## How it works
 
