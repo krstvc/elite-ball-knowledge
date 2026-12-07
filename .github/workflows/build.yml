@@ -6,6 +6,9 @@ on:
     branches: [main]
   schedule:
     - cron: "0 4 * * 1"   # weekly full refresh, Monday 04:00 UTC
+    # catch-up: fetches only tables Monday's run didn't reach before its deadline (the rest are <5 days old),
+    # so they wait days instead of a week; then rebuilds and republishes
+    - cron: "0 4 * * 4"   # Thursday 04:00 UTC
   workflow_dispatch:
 
 # one run per ref at a time, which also keeps runs from sharing QLever's per-IP query budget. A newer PR push
@@ -35,8 +38,8 @@ jobs:
       ENDPOINT: https://87a61ee533c0d9859301297d0d452e0b.r2.cloudflarestorage.com
       BUCKET: elite-ball-knowledge
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # no major tags since v8: pin the release
       - run: uv sync --frozen
       - name: Ingest unit tests
         run: uv run python -m unittest discover -s ingest
