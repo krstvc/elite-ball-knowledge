@@ -18,8 +18,10 @@ models:
       - {name: is_football_person, data_type: boolean, description: False for relatives who are only here because of a family edge}
       - {name: nation_ids, data_type: "varchar[]", description: Country for sport if stated, else citizenship. Join dim_nation.}
       - {name: positions, data_type: "varchar[]"}
-      - {name: fame_score, data_type: integer, description: Number of Wikipedia language editions with an article. Difficulty proxy.}
-      - {name: fame_percentile, data_type: double, description: 0 = most obscure, 1 = most famous, among football people}
+      - {name: fame_score, data_type: integer, description: "Number of Wikimedia sites with an article (Wikipedia language editions and sister projects): fame over a whole career"}
+      - {name: pageviews_12m, data_type: bigint, description: "Views of the person's Wikipedia articles in every language over the last 12 months (human traffic, Wikimedia page-view dumps): fame lately. 0 for relatives"}
+      - {name: pageviews_month_median, data_type: bigint, description: "Views in a typical month of those 12 (the median, a month without views counting as 0), so a one-month spike doesn't count. 0 for relatives"}
+      - {name: fame_percentile, data_type: double, description: "Difficulty: 0 = most obscure, 1 = most famous, among football people. Ranks by pageviews_month_median, then pageviews_12m, then fame_score"}
 
   - name: dim_team
     columns:

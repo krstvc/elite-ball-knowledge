@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: wikimedia
+    description: Wikimedia page views (CC0) landed by ingest/pageviews.py, filtered to our people's Wikipedia articles. One partition per month; ingest keeps the last 12.
+    meta:
+      external_location: "read_parquet('{{ env_var('EBK_DATA_DIR', '../data') }}/bronze/wikimedia/{name}/*/*.parquet', hive_partitioning = true)"
+    tables:
+      - name: pageviews
+        description: Views per Wikipedia article (wiki as in 'en.wikipedia', title with underscores) per month, summed over desktop, mobile web and app. Human traffic only (the dump's "user" agent type).

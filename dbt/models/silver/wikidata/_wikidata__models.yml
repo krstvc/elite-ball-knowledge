@@ -16,3 +16,5 @@ models:
   - name: stg_wikidata__season_winner
     data_tests: [{unique_combination: {arguments: {columns: [season_id, competition_id, winner_id]}}}]
   - name: stg_wikidata__person_award
+  - name: stg_wikidata__person_sitelink
+    data_tests: [{unique_combination: {arguments: {columns: [person_id, wiki, title]}}}]

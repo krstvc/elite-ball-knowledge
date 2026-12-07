@@ -53,9 +53,17 @@ select
     coalesce(n.nation_ids, []) as nation_ids,
     coalesce(pos.positions, []) as positions,
     coalesce(p.sitelinks, 0) as fame_score,
+    coalesce(v.pageviews, 0) as pageviews_12m,
+    coalesce(v.pageviews_month_median, 0) as pageviews_month_median,
+    -- how famous lately: a typical month's Wikipedia views; the article count orders the many people with
+    -- (almost) none
     case when p.is_football_person
-        then percent_rank() over (partition by p.is_football_person order by coalesce(p.sitelinks, 0))
+        then percent_rank() over (
+            partition by p.is_football_person
+            order by coalesce(v.pageviews_month_median, 0), coalesce(v.pageviews, 0), coalesce(p.sitelinks, 0)
+        )
     end as fame_percentile
 from people p
 left join nations n using (person_id)
 left join positions pos using (person_id)
+left join {{ ref('int_person_pageviews') }} v using (person_id)

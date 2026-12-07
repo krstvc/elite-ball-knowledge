@@ -18,3 +18,4 @@ sources:
       - name: coach_spell
       - name: season_winner
       - name: person_award
+      - name: person_sitelink
