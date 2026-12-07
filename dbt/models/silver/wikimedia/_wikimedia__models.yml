@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: stg_wikimedia__pageviews
+    data_tests: [{unique_combination: {arguments: {columns: [wiki, title, month]}}}]
+  - name: int_person_pageviews
+    columns: [{name: person_id, data_tests: [unique, not_null]}]
+
+unit_tests:
+  - name: pageviews_keep_the_newest_12_months
+    model: stg_wikimedia__pageviews
+    given:
+      - input: source('wikimedia', 'pageviews')
+        format: sql  # an external source has no columns for dbt to look up
+        rows: |
+          select 'en.wikipedia' as wiki, 'X' as title, '2025-10' as month, 1::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2025-11' as month, 2::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2025-12' as month, 3::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-01' as month, 4::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-02' as month, 5::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-03' as month, 6::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-04' as month, 7::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-05' as month, 8::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-06' as month, 9::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-07' as month, 10::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-08' as month, 11::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-09' as month, 12::bigint as views
+          union all select 'en.wikipedia' as wiki, 'X' as title, '2026-10' as month, 13::bigint as views
+    expect:
+      rows:
+        - {month: '2025-11', views: 2}
+        - {month: '2025-12', views: 3}
+        - {month: '2026-01', views: 4}
+        - {month: '2026-02', views: 5}
+        - {month: '2026-03', views: 6}
+        - {month: '2026-04', views: 7}
+        - {month: '2026-05', views: 8}
+        - {month: '2026-06', views: 9}
+        - {month: '2026-07', views: 10}
+        - {month: '2026-08', views: 11}
+        - {month: '2026-09', views: 12}
+        - {month: '2026-10', views: 13}
+
+  - name: a_one_month_spike_does_not_make_anyone_famous
+    model: int_person_pageviews
+    given:
+      - input: ref('stg_wikidata__person_sitelink')
+        rows:
+          - {person_id: steady, wiki: en.wikipedia, title: Steady}
+          - {person_id: steady, wiki: es.wikipedia, title: Steady}
+          - {person_id: spike, wiki: en.wikipedia, title: Spike}
+      - input: ref('stg_wikimedia__pageviews')
+        rows:
+          - {wiki: en.wikipedia, title: Steady, month: '2026-09', views: 700}
+          - {wiki: es.wikipedia, title: Steady, month: '2026-09', views: 300}
+          - {wiki: en.wikipedia, title: Steady, month: '2026-10', views: 1000}
+          - {wiki: en.wikipedia, title: Steady, month: '2026-11', views: 1200}
+          - {wiki: en.wikipedia, title: Spike, month: '2026-09', views: 150}
+          - {wiki: en.wikipedia, title: Spike, month: '2026-11', views: 1000000}
+    expect:
+      rows:
+        - {person_id: steady, pageviews: 3200, pageviews_month_median: 1000, months_with_views: 3}
+        - {person_id: spike, pageviews: 1000150, pageviews_month_median: 150, months_with_views: 2}

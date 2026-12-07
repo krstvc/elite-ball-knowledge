@@ -28,6 +28,8 @@ QUERIES = pathlib.Path(__file__).parent / "queries" / "wikidata"
 PAGE = 200_000  # ~12s per page on QLever once the result is cached
 # explicit RFC 4180 dialect: sniffing a page with no quoted values would split later descriptions on commas
 CSV_OPTS = "all_varchar=true, header=true, strict_mode=true, delim=',', quote='\"', escape='\"'"
+# tables that change slowly and cost a lot of QLever time: refresh less often than --max-age-days
+REFRESH_DAYS = {"person_sitelink": 28}
 DATA_DIR = pathlib.Path(os.environ.get("EBK_DATA_DIR", pathlib.Path(__file__).parents[1] / "data"))
 
 PREFIXES = """
@@ -101,7 +103,8 @@ def columns_changed(entity: str) -> bool:
 def plan(entities: list[str], today: dt.date, max_age_days: int) -> list[str]:
     """Tables to fetch, oldest snapshot first, so a run that stops at its deadline leaves the freshest ones."""
     age = {e: last_load_date(e) for e in entities}
-    stale = [e for e in entities if age[e] is None or (today - age[e]).days >= max_age_days or columns_changed(e)]
+    limit = {e: max(max_age_days, REFRESH_DAYS.get(e, 0)) if max_age_days else 0 for e in entities}
+    stale = [e for e in entities if age[e] is None or (today - age[e]).days >= limit[e] or columns_changed(e)]
     return sorted(stale, key=lambda e: age[e] or dt.date.min)
 
 

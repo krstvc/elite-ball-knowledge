@@ -1,0 +1,9 @@
+# One row per football person x Wikipedia article: the titles ingest/pageviews.py looks up in Wikimedia page views.
+# Same universe as person.rq. ?wiki is the site IRI, e.g. https://en.wikipedia.org/
+SELECT DISTINCT ?person ?wiki ?title WHERE {
+  VALUES ?occupation { wd:Q937857 wd:Q628099 }
+  ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
+  FILTER(?sitelinks >= $MIN_SITELINKS)
+  ?article schema:about ?person ; schema:isPartOf ?wiki ; schema:name ?title .
+  ?wiki wikibase:wikiGroup "wikipedia" .
+}

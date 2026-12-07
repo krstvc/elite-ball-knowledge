@@ -55,9 +55,11 @@ jobs:
         timeout-minutes: 320
         run: |
           if [ "$LIVE" = "true" ]; then
-            # skip tables fetched in the last 5 days, stalest first, and stop after 4h to leave time to build
-            uv run python ingest/wikidata.py --max-age-days 5 --deadline-minutes 240
+            # skip tables fetched in the last 5 days, stalest first, and stop in time to build: Wikidata 195 min,
+            # then page views (15-30 min a month; the first year fills in over a few runs, then one a month)
+            uv run python ingest/wikidata.py --max-age-days 5 --deadline-minutes 195
             uv run python ingest/openfootball.py
+            uv run python ingest/pageviews.py --deadline-minutes 40
           else
             mkdir -p data && cp -R fixtures/bronze data/
           fi
@@ -69,7 +71,9 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
+          # page views are kept per month (month=…, pruned by ingest/pageviews.py); the rest per load_date
           for table in data/bronze/*/*/; do
+            compgen -G "$table"'load_date=*' > /dev/null || continue
             ls -d "$table"load_date=* | sort | head -n -1 | xargs -r rm -rf
           done
           aws s3 sync data/bronze "s3://$BUCKET/bronze" --delete --endpoint-url "$ENDPOINT" --only-show-errors

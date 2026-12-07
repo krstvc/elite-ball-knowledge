@@ -42,6 +42,14 @@ expected_honour_links(competition_qid, end_year, competition_id, season, note) a
 ),
 expected_awards(person_id, award_id, note) as (values
     ('Q615', 'Q166177', 'Messi won the Ballon d''Or')
+),
+expected_fame(person_id, min_percentile, note) as (values
+    ('Q615', 0.99, 'Messi is in the most famous 1%'),
+    ('Q11571', 0.99, 'Cristiano Ronaldo is in the most famous 1%')
+),
+expected_more_famous(person_id, than_id, note) as (values
+    ('Q113704154', 'Q482931', 'Lamine Yamal is more famous lately than Ferenc Puskas, who has more Wikipedia articles'),
+    ('Q615', 'Q12897', 'Messi is more famous lately than Pele')
 )
 select note from expected_spells e
 where not exists (select 1 from {{ ref('fct_career_spell') }} s where s.person_id = e.person_id and s.team_id = e.team_id)
@@ -89,6 +97,17 @@ where not exists (
 union all
 select note from expected_awards e
 where not exists (select 1 from {{ ref('fct_person_award') }} a where a.person_id = e.person_id and a.award_id = e.award_id)
+union all
+select note from expected_fame e
+where not exists (
+    select 1 from {{ ref('dim_person') }} p where p.person_id = e.person_id and p.fame_percentile >= e.min_percentile
+)
+union all
+select note from expected_more_famous e
+where not exists (
+    select 1 from {{ ref('dim_person') }} a join {{ ref('dim_person') }} b on b.person_id = e.than_id
+    where a.person_id = e.person_id and a.fame_percentile > b.fame_percentile
+)
 union all
 select note from expected_honour_links e
 where not exists (

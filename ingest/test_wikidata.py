@@ -92,6 +92,12 @@ class Resume(unittest.TestCase):
         self.assertEqual(plan, ["missing", "older", "old"])
         self.assertEqual(len(wikidata.plan(["fresh", "old"], dt.date(2026, 12, 7), max_age_days=0)), 2)
 
+    def test_slow_tables_refresh_less_often_unless_everything_is_refetched(self):
+        self.landed("person_sitelink", "2026-11-23", columns="b, a")
+        self.assertEqual(wikidata.plan(["person_sitelink"], dt.date(2026, 12, 7), max_age_days=5), [])
+        self.assertEqual(wikidata.plan(["person_sitelink"], dt.date(2026, 12, 21), max_age_days=5), ["person_sitelink"])
+        self.assertEqual(wikidata.plan(["person_sitelink"], dt.date(2026, 12, 7), max_age_days=0), ["person_sitelink"])
+
     def test_plan_refetches_a_fresh_table_whose_query_columns_changed(self):
         self.landed("added", "2026-12-06", columns="a")
         self.landed("removed", "2026-12-06", columns="a, b, c")

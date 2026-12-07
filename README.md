@@ -98,6 +98,10 @@ Things to know:
   languages, scoped to the competition's countries, and players by name among those with a career spell at
   that team that year. Unmatched names keep a null ID. Check `coverage`: World Cup scorers resolve ~93%,
   recent league seasons 30-80% (Wikidata lags on current squads).
+- **Fame is recent.** `fame_percentile` ranks football people by `pageviews_month_median`, the views of their
+  Wikipedia articles in every language in a typical month of the last 12, so current stars rank above retired
+  players with more articles, and a one-month spike doesn't count. `pageviews_12m` is the plain total;
+  `fame_score` (number of Wikimedia articles) measures fame over a whole career if you want that instead.
 - **Honours are Wikidata's.** `fct_honour.competition_qid` is a Wikidata ID; `competition_id` and `season`
   link a title to `fct_match` / `fct_standing` when match data covers that season. `team_id` is the team
   careers are recorded on, which can differ from Wikidata's `winner_id` (e.g. a multi-sport club).
@@ -115,7 +119,7 @@ Medallion layers in dbt on DuckDB:
 
 | Path | What |
 |---|---|
-| `ingest/` | Wikidata (SPARQL pages through QLever's public endpoint) and openfootball loaders, with tests |
+| `ingest/` | Wikidata (SPARQL pages through QLever's public endpoint), openfootball and Wikipedia page-view loaders, with tests |
 | `dbt/` | the platform project: silver, gold, seeds, unit tests, golden-fact tests |
 | `packages/ebk/` | the dbt package games install |
 | `examples/career_path_game/` | an example game, built by CI as an end-to-end test of the package |
@@ -128,8 +132,11 @@ Cloudflare R2 (bucket `elite-ball-knowledge`, keys in repo secrets `R2_ACCESS_KE
 
 QLever's public endpoint allows each client 600s of query time per hour, and a full Wikidata load takes
 longer than GitHub's 6h job limit. So the live build keeps bronze on R2 (`bronze/`, newest snapshot per table)
-between runs: it fetches the tables more than 5 days old, stalest first, stops after 4h, and saves what it
-got even if a later step fails. Tables it didn't reach keep their previous snapshot until the next run.
+between runs: it fetches the tables more than 5 days old (Wikipedia article titles: 28 days), stalest first,
+stops in time to build, and saves what it got even if a later step fails. Tables it didn't reach keep their
+previous snapshot until the next run. Page views are kept the same way, one file per month for the last 12: a
+month's dump is 3.9 GB and takes 15-30 minutes, so a run adds one or two while the first year fills in, then
+one a month.
 
 ## Build it yourself
 
@@ -149,6 +156,7 @@ Fresh data:
 uv run python ingest/wikidata.py --min-sitelinks 40   # famous-people sample, ~3 min
 uv run python ingest/wikidata.py                      # everyone, hours (QLever's hourly query budget)
 uv run python ingest/openfootball.py                  # all openfootball matches, seconds
+uv run python ingest/pageviews.py                     # last 12 months of page views, 15-30 min per month
 uv run python -m unittest discover -s ingest          # ingest tests
 uv run python scripts/export_release.py release/      # package a release after dbt build
 ```
@@ -158,6 +166,7 @@ uv run python scripts/export_release.py release/      # package a release after 
 | Source | License | Status |
 |---|---|---|
 | Wikidata via QLever | CC0 | in use: people, teams, careers, coaches, family, trivia, honours, awards |
+| Wikimedia page views (pageview complete dumps) | CC0 | in use: fame (`pageviews_12m`, `fame_percentile`) |
 | openfootball (football.json, worldcup.json, euro.json) | CC0 | in use: leagues and cups from 2010-11, World Cups 1930-2026, Euro 2020/2024 |
 | engsoccerdata | GPL-2+ | not used: publishing derived data may carry GPL obligations |
 
