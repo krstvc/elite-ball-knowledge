@@ -26,7 +26,7 @@ models:
       - {name: team_id, data_type: varchar, data_tests: [unique, not_null]}
       - {name: name, data_type: varchar}
       - {name: team_type, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [club, national, national_youth]}}}]}
-      - {name: is_reserve, data_type: boolean, description: "Reserve, B or farm team, e.g. Real Madrid Castilla", data_tests: [not_null]}
+      - {name: is_reserve, data_type: boolean, description: "Reserve, B, youth or farm team, e.g. Real Madrid Castilla, Chelsea academy", data_tests: [not_null]}
       - {name: is_women, data_type: boolean}
       - {name: nation_id, data_type: varchar, data_tests: [{relationships: {arguments: {to: ref('dim_nation'), field: nation_id}}}]}
       - {name: fame_score, data_type: integer}
@@ -100,6 +100,7 @@ models:
       - {name: tier, data_type: integer}
       - {name: nation_ids, data_type: "varchar[]", description: Countries whose teams play in it; empty for international competitions}
       - {name: has_standings, data_type: boolean}
+      - {name: competition_qid, data_type: varchar, data_tests: [unique], description: Wikidata ID, as in fct_honour}
 
   - name: fct_match
     description: "One row per match, scheduled ones included (is_played = false). Scores: ftN full time, etN after extra time, penN shoot-out; teamN_score = after extra time if played."
@@ -215,10 +216,10 @@ models:
       - {name: end_year, data_type: bigint}
 
   - name: fct_honour
-    description: Winner of a football competition season as Wikidata records it (season items with "winner"). competition_qid is a Wikidata ID, not a dim_competition ID.
+    description: Winner of a football competition season as Wikidata records it (season items with "winner"). competition_qid is a Wikidata ID; competition_id and season link to fct_match / fct_standing when match data covers that season.
     data_tests:
       - unique_combination:
-          arguments: {columns: [season_id, winner_id]}
+          arguments: {columns: [season_id, competition_qid, winner_id]}
     columns:
       - {name: season_id, data_type: varchar, data_tests: [not_null]}
       - {name: season_name, data_type: varchar}
@@ -229,18 +230,23 @@ models:
       - {name: winner_id, data_type: varchar, data_tests: [not_null]}
       - {name: winner_name, data_type: varchar}
       - {name: winner_kind, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [team, person, unknown]}}}]}
+      - {name: team_id, data_type: varchar, description: "The team careers are recorded on (dim_team), which can differ from winner_id: see the model's SQL", data_tests: [{relationships: {arguments: {to: ref('dim_team'), field: team_id}}}]}
+      - {name: competition_id, data_type: varchar, description: "dim_competition ID (e.g. en.1) when match data covers this season"}
+      - {name: season, data_type: varchar, description: "openfootball season (e.g. 2023-24, 2022) when match data covers it"}
 
   - name: fct_person_honour
-    description: A person's share of an honour. via = winner (won it themselves), player (at the winning club for the whole season) or coach (head coach of the winning club at season end). Derived from career spells, so approximate; club titles only.
+    description: A person's share of an honour. via = winner (won it themselves), player (at the winning club for the whole season, or in a lineup of the winning national team in that tournament) or coach (head coach of the winning team at season end). Club shares are derived from career spells, so approximate; national-team shares need lineups (all World Cups).
     data_tests:
       - unique_combination:
-          arguments: {columns: [person_id, season_id, team_id, via]}
+          arguments: {columns: [person_id, season_id, competition_qid, team_id, via]}
     columns:
       - {name: person_id, data_type: varchar, data_tests: [not_null, {relationships: {arguments: {to: ref('dim_person'), field: person_id}}}]}
       - {name: season_id, data_type: varchar, data_tests: [not_null]}
       - {name: season_name, data_type: varchar}
       - {name: competition_qid, data_type: varchar}
       - {name: competition_name, data_type: varchar}
+      - {name: competition_id, data_type: varchar}
+      - {name: season, data_type: varchar}
       - {name: end_year, data_type: bigint}
       - {name: team_id, data_type: varchar}
       - {name: via, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [winner, player, coach]}}}]}

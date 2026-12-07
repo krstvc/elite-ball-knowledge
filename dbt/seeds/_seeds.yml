@@ -4,12 +4,13 @@ seeds:
   - name: competitions
     description: Competitions loaded from openfootball. standings = simple when a table can be computed from results alone (no splits with halved points, no two-championship seasons).
     config:
-      column_types: {competition_id: varchar, name: varchar, kind: varchar, team_kind: varchar, tier: integer, nation_ids: varchar, standings: varchar}
+      column_types: {competition_id: varchar, name: varchar, kind: varchar, team_kind: varchar, tier: integer, nation_ids: varchar, standings: varchar, wikidata_id: varchar}
     columns:
       - {name: competition_id, data_tests: [unique, not_null]}
       - {name: kind, data_tests: [{accepted_values: {arguments: {values: [league, cup]}}}]}
       - {name: team_kind, data_tests: [{accepted_values: {arguments: {values: [club, national]}}}]}
       - {name: standings, data_tests: [{accepted_values: {arguments: {values: [simple, none]}}}]}
+      - {name: wikidata_id, description: The competition's Wikidata QID, links honours to match data, data_tests: [unique]}
   - name: team_name_overrides
     description: Hand-made matches for source team names the automatic matching gets wrong or misses. competition_id = '*' applies everywhere.
     config:

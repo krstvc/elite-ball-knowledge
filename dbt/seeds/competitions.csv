@@ -1,49 +1,49 @@
-competition_id,name,kind,team_kind,tier,nation_ids,standings
-ar.1,Argentine Primera División,league,club,1,Q414,none
-at.1,Austrian Bundesliga,league,club,1,Q40,none
-at.2,Austrian 2. Liga,league,club,2,Q40,simple
-at.cup,Austrian Cup,cup,club,,Q40,none
-au.1,A-League Men,league,club,1,Q408,simple
-be.1,Belgian Pro League,league,club,1,Q31,none
-br.1,Campeonato Brasileiro Série A,league,club,1,Q155,simple
-br.2,Campeonato Brasileiro Série B,league,club,2,Q155,simple
-ch.1,Swiss Super League,league,club,1,Q39,simple
-ch.2,Swiss Challenge League,league,club,2,Q39,simple
-cn.1,Chinese Super League,league,club,1,Q148,simple
-co.1,Categoría Primera A,league,club,1,Q739,none
-copa.l,Copa Libertadores,cup,club,,,none
-cz.1,Czech First League,league,club,1,Q213,none
-de.1,Bundesliga,league,club,1,Q183 Q16957,simple
-de.2,2. Bundesliga,league,club,2,Q183 Q16957,simple
-de.3,3. Liga,league,club,3,Q183 Q16957,simple
-de.cup,DFB-Pokal,cup,club,,Q183 Q16957,none
-dz.1,Algerian Ligue Professionnelle 1,league,club,1,Q262,simple
-eg.1,Egyptian Premier League,league,club,1,Q79,none
-en.1,Premier League,league,club,1,Q145 Q21 Q25,simple
-en.2,EFL Championship,league,club,2,Q145 Q21 Q25,simple
-en.3,EFL League One,league,club,3,Q145 Q21 Q25,simple
-en.4,EFL League Two,league,club,4,Q145 Q21 Q25,simple
-es.1,La Liga,league,club,1,Q29,simple
-es.2,Segunda División,league,club,2,Q29,simple
-fr.1,Ligue 1,league,club,1,Q142,simple
-fr.2,Ligue 2,league,club,2,Q142,simple
-gr.1,Super League Greece,league,club,1,Q41,none
-hu.1,Nemzeti Bajnokság I,league,club,1,Q28,simple
-it.1,Serie A,league,club,1,Q38,simple
-it.2,Serie B,league,club,2,Q38,simple
-jp.1,J1 League,league,club,1,Q17,simple
-ma.1,Botola Pro,league,club,1,Q1028,simple
-mls,Major League Soccer,league,club,1,Q30 Q16,none
-mx.1,Liga MX,league,club,1,Q96,none
-nl.1,Eredivisie,league,club,1,Q29999 Q55,simple
-pt.1,Primeira Liga,league,club,1,Q45,simple
-ru.1,Russian Premier League,league,club,1,Q159,simple
-ru.2,Russian First League,league,club,2,Q159,simple
-sco.1,Scottish Premiership,league,club,1,Q145 Q22,none
-tr.1,Süper Lig,league,club,1,Q43,simple
-tr.2,TFF First League,league,club,2,Q43,simple
-uefa.cl,UEFA Champions League,cup,club,,,none
-clubworldcup,FIFA Club World Cup,cup,club,,,none
-worldcup,FIFA World Cup,cup,national,,,none
-worldcup.quali_playoffs,FIFA World Cup qualification play-offs,cup,national,,,none
-euro,UEFA European Championship,cup,national,,,none
+competition_id,name,kind,team_kind,tier,nation_ids,standings,wikidata_id
+ar.1,Argentine Primera División,league,club,1,Q414,none,Q223170
+at.1,Austrian Bundesliga,league,club,1,Q40,none,Q219592
+at.2,Austrian 2. Liga,league,club,2,Q40,simple,
+at.cup,Austrian Cup,cup,club,,Q40,none,Q293790
+au.1,A-League Men,league,club,1,Q408,simple,Q219586
+be.1,Belgian Pro League,league,club,1,Q31,none,Q216022
+br.1,Campeonato Brasileiro Série A,league,club,1,Q155,simple,Q206813
+br.2,Campeonato Brasileiro Série B,league,club,2,Q155,simple,Q610175
+ch.1,Swiss Super League,league,club,1,Q39,simple,Q202699
+ch.2,Swiss Challenge League,league,club,2,Q39,simple,Q669073
+cn.1,Chinese Super League,league,club,1,Q148,simple,Q209318
+co.1,Categoría Primera A,league,club,1,Q739,none,Q1033349
+copa.l,Copa Libertadores,cup,club,,,none,Q184795
+cz.1,Czech First League,league,club,1,Q213,none,Q217016
+de.1,Bundesliga,league,club,1,Q183 Q16957,simple,Q82595
+de.2,2. Bundesliga,league,club,2,Q183 Q16957,simple,Q152665
+de.3,3. Liga,league,club,3,Q183 Q16957,simple,Q154069
+de.cup,DFB-Pokal,cup,club,,Q183 Q16957,none,Q150880
+dz.1,Algerian Ligue Professionnelle 1,league,club,1,Q262,simple,Q647746
+eg.1,Egyptian Premier League,league,club,1,Q79,none,Q680619
+en.1,Premier League,league,club,1,Q145 Q21 Q25,simple,Q9448
+en.2,EFL Championship,league,club,2,Q145 Q21 Q25,simple,Q19510
+en.3,EFL League One,league,club,3,Q145 Q21 Q25,simple,Q19565
+en.4,EFL League Two,league,club,4,Q145 Q21 Q25,simple,Q48837
+es.1,La Liga,league,club,1,Q29,simple,Q324867
+es.2,Segunda División,league,club,2,Q29,simple,Q35615
+fr.1,Ligue 1,league,club,1,Q142,simple,Q13394
+fr.2,Ligue 2,league,club,2,Q142,simple,Q217374
+gr.1,Super League Greece,league,club,1,Q41,none,Q235114
+hu.1,Nemzeti Bajnokság I,league,club,1,Q28,simple,Q276085
+it.1,Serie A,league,club,1,Q38,simple,Q15804
+it.2,Serie B,league,club,2,Q38,simple,Q194052
+jp.1,J1 League,league,club,1,Q17,simple,Q276445
+ma.1,Botola Pro,league,club,1,Q1028,simple,Q570246
+mls,Major League Soccer,league,club,1,Q30 Q16,none,Q18543
+mx.1,Liga MX,league,club,1,Q96,none,Q764690
+nl.1,Eredivisie,league,club,1,Q29999 Q55,simple,Q167541
+pt.1,Primeira Liga,league,club,1,Q45,simple,Q182994
+ru.1,Russian Premier League,league,club,1,Q159,simple,Q182165
+ru.2,Russian First League,league,club,2,Q159,simple,Q162533
+sco.1,Scottish Premiership,league,club,1,Q145 Q22,none,Q14377162
+tr.1,Süper Lig,league,club,1,Q43,simple,Q485568
+tr.2,TFF First League,league,club,2,Q43,simple,Q1141692
+uefa.cl,UEFA Champions League,cup,club,,,none,Q18756
+clubworldcup,FIFA Club World Cup,cup,club,,,none,Q223366
+worldcup,FIFA World Cup,cup,national,,,none,Q19317
+worldcup.quali_playoffs,FIFA World Cup qualification play-offs,cup,national,,,none,
+euro,UEFA European Championship,cup,national,,,none,Q260858

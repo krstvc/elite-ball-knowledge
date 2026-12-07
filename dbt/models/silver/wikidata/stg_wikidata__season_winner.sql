@@ -1,17 +1,19 @@
--- One row per season x winner. Season years come from the season's dates, else from its label ("1993–94 ...").
+-- One row per season x competition x winner (a season can count for two competitions: "1968–69 Bundesliga"
+-- is also a German football championship season). Season years come from the season's dates, else from its label ("1993–94 ...").
 with statements as (
     select
         {{ qid('season') }} as season_id,
         min(season_label) as season_name,
-        min({{ qid('competition') }}) as competition_id,
+        {{ qid('competition') }} as competition_id,
         min(competition_label) as competition_name,
         {{ qid('winner') }} as winner_id,
         min(winner_label) as winner_name,
+        coalesce(list(distinct {{ qid('related') }} order by {{ qid('related') }}) filter (where related is not null), []) as related_ids,
         min({{ wd_date('start_date') }}) as start_date,
         max({{ wd_date('end_date') }}) as end_date,
         min({{ wd_date('point_in_time') }}) as point_in_time
     from ({{ latest_load('wikidata', 'season_winner') }})
-    group by season_id, winner_id
+    group by season_id, competition_id, winner_id
 ),
 
 label_years as (
@@ -23,7 +25,7 @@ label_years as (
 )
 
 select
-    season_id, season_name, competition_id, competition_name, winner_id, winner_name, start_date, end_date, point_in_time,
+    season_id, season_name, competition_id, competition_name, winner_id, winner_name, related_ids, start_date, end_date, point_in_time,
     coalesce(year(start_date), year(point_in_time), label_y1) as start_year,
     coalesce(
         year(end_date),
