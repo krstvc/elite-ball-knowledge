@@ -1,7 +1,7 @@
 competition_id,name,kind,team_kind,tier,nation_ids,standings,wikidata_id
 ar.1,Argentine Primera División,league,club,1,Q414,none,Q223170
 at.1,Austrian Bundesliga,league,club,1,Q40,none,Q219592
-at.2,Austrian 2. Liga,league,club,2,Q40,simple,
+at.2,Austrian 2. Liga,league,club,2,Q40,simple,Q650236
 at.cup,Austrian Cup,cup,club,,Q40,none,Q293790
 au.1,A-League Men,league,club,1,Q408,simple,Q219586
 be.1,Belgian Pro League,league,club,1,Q31,none,Q216022
