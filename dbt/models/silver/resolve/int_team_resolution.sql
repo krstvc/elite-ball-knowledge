@@ -62,10 +62,12 @@ chosen as (
 ),
 
 overrides as (
+    -- only to teams we have: a small sample (CI fixtures) lacks many, and those names fall back to the matching
     select s.competition_id, s.team_name, o.team_id
     from source_names s
     join {{ ref('team_name_overrides') }} o
       on o.source_name in (s.team_name, s.clean_name) and o.competition_id in (s.competition_id, '*')
+    join {{ ref('stg_wikidata__team') }} t on t.team_id = o.team_id
     qualify row_number() over (partition by s.competition_id, s.team_name order by o.competition_id = '*', o.source_name <> s.team_name) = 1
 )
 
