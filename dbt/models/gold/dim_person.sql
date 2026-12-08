@@ -21,6 +21,13 @@ positions as (
     group by 1
 ),
 
+-- no English label: the person's Wikipedia article title, English first, without its "(footballer)" suffix
+article_names as (
+    select person_id, arg_min(regexp_replace(replace(title, '_', ' '), ' \([^)]*\)$', ''), (wiki <> 'en.wikipedia', wiki)) as article_name
+    from {{ ref('stg_wikidata__person_sitelink') }}
+    group by 1
+),
+
 relatives_only as (
     select relative_id as person_id, min(relative_name) as name, min(relative_gender) as gender, max(relative_sitelinks) as sitelinks
     from {{ ref('stg_wikidata__person_relation') }}
@@ -40,7 +47,7 @@ people as (
 
 select
     p.person_id,
-    coalesce(p.name, p.person_id) as name,
+    coalesce(p.name, a.article_name, p.person_id) as name,
     p.description,
     p.gender,
     p.birth_date,
@@ -66,4 +73,5 @@ select
 from people p
 left join nations n using (person_id)
 left join positions pos using (person_id)
+left join article_names a using (person_id)
 left join {{ ref('int_person_pageviews') }} v using (person_id)

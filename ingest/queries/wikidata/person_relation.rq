@@ -1,6 +1,6 @@
 # Family edges as stated on the football person's item. Relative may be anyone (not only footballers).
 # One block per property: a variable predicate (?person ?p ?x) makes QLever scan every property and time out.
-SELECT DISTINCT ?person ?property ?relative ?relative_label_en ?relative_label_mul ?relative_gender ?relative_sitelinks ?kinship_label WHERE {
+SELECT DISTINCT ?person ?property ?relative ?relative_human ?relative_label_en ?relative_label_mul ?relative_gender ?relative_sitelinks ?kinship_label WHERE {
   VALUES ?occupation { wd:Q937857 wd:Q628099 }
   ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
   FILTER(?sitelinks >= $MIN_SITELINKS)
@@ -18,6 +18,8 @@ SELECT DISTINCT ?person ?property ?relative ?relative_label_en ?relative_label_m
     }
   }
   FILTER(isIRI(?relative))
+  # set when the relative is a human: items like "grandfather" or a club are stated as relatives too
+  OPTIONAL { ?relative wdt:P31 ?relative_human FILTER(?relative_human = wd:Q5) }
   OPTIONAL { ?relative rdfs:label ?relative_label_en FILTER(LANG(?relative_label_en) = "en") }
   OPTIONAL { ?relative rdfs:label ?relative_label_mul FILTER(LANG(?relative_label_mul) = "mul") }
   OPTIONAL { ?relative wdt:P21 ?relative_gender }

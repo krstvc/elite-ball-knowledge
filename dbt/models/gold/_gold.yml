@@ -6,9 +6,9 @@ models:
     description: Every person in the knowledge base. Football people plus relatives referenced by family edges. Key = Wikidata QID.
     columns:
       - {name: person_id, data_type: varchar, data_tests: [unique, not_null], description: Wikidata QID}
-      - {name: name, data_type: varchar, data_tests: [not_null]}
+      - {name: name, data_type: varchar, description: "English Wikidata label, else the title of the person's Wikipedia article, else the QID", data_tests: [not_null]}
       - {name: description, data_type: varchar}
-      - {name: gender, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [male, female, other]}}}]}
+      - {name: gender, data_type: varchar, description: Null when Wikidata states none, data_tests: [{accepted_values: {arguments: {values: [male, female, other]}}}]}
       - {name: birth_date, data_type: date, description: Truncated to birth_precision}
       - {name: birth_year, data_type: bigint}
       - {name: birth_precision, data_type: integer, description: "Wikidata precision: 9 year, 10 month, 11 day"}
@@ -27,9 +27,9 @@ models:
     columns:
       - {name: team_id, data_type: varchar, data_tests: [unique, not_null]}
       - {name: name, data_type: varchar}
-      - {name: team_type, data_type: varchar, data_tests: [{accepted_values: {arguments: {values: [club, national, national_youth]}}}]}
+      - {name: team_type, data_type: varchar, description: "club, national or national_youth for football teams; futsal, beach_soccer or other_sport (rugby, cricket, hockey...) for teams a football person also played for", data_tests: [{accepted_values: {arguments: {values: [club, national, national_youth, futsal, beach_soccer, other_sport]}}}]}
       - {name: is_reserve, data_type: boolean, description: "Reserve, B, youth or farm team, e.g. Real Madrid Castilla, Chelsea academy", data_tests: [not_null]}
-      - {name: is_women, data_type: boolean}
+      - {name: is_women, data_type: boolean, description: "Women's team: by the players' gender when it has 10 or more, else by Wikidata's type and the name"}
       - {name: nation_id, data_type: varchar, data_tests: [{relationships: {arguments: {to: ref('dim_nation'), field: nation_id}}}]}
       - {name: fame_score, data_type: integer}
 
@@ -181,6 +181,7 @@ models:
       - {name: goals_against, data_type: integer}
       - {name: goal_difference, data_type: integer}
       - {name: points, data_type: integer}
+      - {name: is_final, data_type: boolean, description: "Every match of the season is played. False for a season in progress, or one whose source stopped updating partway", data_tests: [not_null]}
 
   - name: coverage
     description: Per competition season, how much match data exists and how much of it is linked to people and teams.

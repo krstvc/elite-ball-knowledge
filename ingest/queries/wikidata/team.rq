@@ -1,5 +1,6 @@
-# Every team that appears in a career or coaching spell of the universe. One row per team x instance-of x country.
-SELECT DISTINCT ?team ?label_en ?label_mul ?instance_of ?instance_of_label ?country ?sitelinks WHERE {
+# Every team that appears in a career or coaching spell of the universe. One row per team x instance-of x country x
+# sport x parent club. Sport tells football from rugby, cricket or futsal teams; a parent club marks a reserve side.
+SELECT DISTINCT ?team ?label_en ?label_mul ?instance_of ?instance_of_label ?country ?sport ?parent ?sitelinks WHERE {
   {
     SELECT DISTINCT ?team WHERE {
       VALUES ?occupation { wd:Q937857 wd:Q628099 }
@@ -12,5 +13,7 @@ SELECT DISTINCT ?team ?label_en ?label_mul ?instance_of ?instance_of_label ?coun
   OPTIONAL { ?team rdfs:label ?label_mul FILTER(LANG(?label_mul) = "mul") }
   OPTIONAL { ?team wdt:P31 ?instance_of . OPTIONAL { ?instance_of rdfs:label ?instance_of_label FILTER(LANG(?instance_of_label) = "en") } }
   OPTIONAL { ?team wdt:P17 ?country }
+  OPTIONAL { ?team wdt:P641 ?sport }
+  OPTIONAL { ?team wdt:P831 ?parent }
   OPTIONAL { ?team wikibase:sitelinks ?sitelinks }
 }

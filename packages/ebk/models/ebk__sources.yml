@@ -23,5 +23,5 @@ sources:
       - {name: fct_match, description: "Match results"}
       - {name: fct_match_goal, description: "Goals with scorers"}
       - {name: fct_match_lineup, description: "Players in match lineups"}
-      - {name: fct_standing, description: "Final league tables"}
+      - {name: fct_standing, description: "League tables computed from results; is_final says the season is complete"}
       - {name: coverage, description: "How much match data each competition season has, and how much resolved to IDs"}

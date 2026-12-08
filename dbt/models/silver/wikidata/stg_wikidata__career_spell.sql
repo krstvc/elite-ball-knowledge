@@ -11,4 +11,5 @@ select
     max(cast(try_cast(goals as double) as int)) as goals,
     coalesce(bool_or({{ qid('acquisition') }} = 'Q2914547'), false) as is_loan
 from ({{ latest_load('wikidata', 'career_spell') }})
+where {{ qid('person') }} in (select person_id from {{ ref('stg_wikidata__person') }}) and {{ qid('team') }} is not null
 group by 1

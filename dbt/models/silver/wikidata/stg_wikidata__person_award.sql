@@ -5,3 +5,4 @@ select distinct
     award_label as award_name,
     year({{ wd_date('point_in_time') }}) as award_year
 from ({{ latest_load('wikidata', 'person_award') }})
+where {{ qid('person') }} in (select person_id from {{ ref('stg_wikidata__person') }}) and {{ qid('award') }} is not null

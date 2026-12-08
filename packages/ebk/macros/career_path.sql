@@ -1,6 +1,7 @@
 {# One row per person: their senior club career in order (reserve teams and, by default, loans left out).
-   person_filter is a SQL predicate on dim_person, aliased p: career_path(ebk.fame_between(0.9, 1, 'p')). #}
-{% macro career_path(person_filter='true', min_clubs=1, include_loans=false) %}
+   person_filter is a SQL predicate on dim_person, aliased p: career_path(ebk.fame_between(0.9, 1, 'p')).
+   By default only people whose every senior club spell has a start date: an undated spell has no place in the order. #}
+{% macro career_path(person_filter='true', min_clubs=1, include_loans=false, include_undated=false) %}
 select
     p.person_id,
     p.name,
@@ -16,4 +17,5 @@ where t.team_type = 'club' and not t.is_reserve
   and ({{ person_filter }})
 group by p.person_id, p.name, p.fame_percentile
 having count(*) >= {{ min_clubs }}
+  {% if not include_undated %}and count(s.start_year) = count(*){% endif %}
 {% endmacro %}

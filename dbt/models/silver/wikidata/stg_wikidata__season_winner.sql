@@ -3,16 +3,17 @@
 with statements as (
     select
         {{ qid('season') }} as season_id,
-        min(season_label) as season_name,
+        coalesce(min(season_label), min(season_label_mul)) as season_name,
         {{ qid('competition') }} as competition_id,
-        min(competition_label) as competition_name,
+        coalesce(min(competition_label), min(competition_label_mul)) as competition_name,
         {{ qid('winner') }} as winner_id,
-        min(winner_label) as winner_name,
-        coalesce(list(distinct {{ qid('related') }} order by {{ qid('related') }}) filter (where related is not null), []) as related_ids,
+        coalesce(min(winner_label), min(winner_label_mul)) as winner_name,
+        coalesce(list(distinct {{ qid('related') }} order by {{ qid('related') }}) filter (where {{ qid('related') }} is not null), []) as related_ids,
         min({{ wd_date('start_date') }}) as start_date,
         max({{ wd_date('end_date') }}) as end_date,
         min({{ wd_date('point_in_time') }}) as point_in_time
     from ({{ latest_load('wikidata', 'season_winner') }})
+    where {{ qid('winner') }} is not null
     group by season_id, competition_id, winner_id
 ),
 

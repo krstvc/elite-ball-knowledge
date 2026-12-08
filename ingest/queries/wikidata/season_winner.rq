@@ -1,7 +1,7 @@
 # One row per winner (P1346) of a season (P3450) of a football competition: champions, cup winners, award winners.
 # ?related: items the winner is part of or has as parts. Winners are often the club association or multi-sport club
 # ("FC Bayern München", part of FC Bayern Munich) while careers are recorded on the football team.
-SELECT DISTINCT ?statement ?season ?season_label ?competition ?competition_label ?winner ?winner_label ?related ?of ?start_date ?end_date ?point_in_time WHERE {
+SELECT DISTINCT ?statement ?season ?season_label ?season_label_mul ?competition ?competition_label ?competition_label_mul ?winner ?winner_label ?winner_label_mul ?related ?of ?start_date ?end_date ?point_in_time WHERE {
   ?season wdt:P3450 ?competition ; p:P1346 ?statement .
   ?competition wdt:P641 wd:Q2736 .
   ?statement ps:P1346 ?winner ; wikibase:rank ?rank .
@@ -9,8 +9,11 @@ SELECT DISTINCT ?statement ?season ?season_label ?competition ?competition_label
   OPTIONAL { ?statement pq:P642 ?of }
   OPTIONAL { { ?winner wdt:P361 ?related } UNION { ?winner wdt:P527 ?related } UNION { ?related wdt:P361 ?winner } }
   OPTIONAL { ?season rdfs:label ?season_label FILTER(LANG(?season_label) = "en") }
+  OPTIONAL { ?season rdfs:label ?season_label_mul FILTER(LANG(?season_label_mul) = "mul") }
   OPTIONAL { ?competition rdfs:label ?competition_label FILTER(LANG(?competition_label) = "en") }
+  OPTIONAL { ?competition rdfs:label ?competition_label_mul FILTER(LANG(?competition_label_mul) = "mul") }
   OPTIONAL { ?winner rdfs:label ?winner_label FILTER(LANG(?winner_label) = "en") }
+  OPTIONAL { ?winner rdfs:label ?winner_label_mul FILTER(LANG(?winner_label_mul) = "mul") }
   OPTIONAL { ?season wdt:P580 ?start_date }
   OPTIONAL { ?season wdt:P582 ?end_date }
   OPTIONAL { ?season wdt:P585 ?point_in_time }

@@ -1,6 +1,7 @@
-{# Wikidata entity IRI -> QID, e.g. http://www.wikidata.org/entity/Q615 -> Q615 #}
+{# Wikidata entity IRI -> QID, e.g. http://www.wikidata.org/entity/Q615 -> Q615. Null for anything else, such as
+   the .well-known/genid/... IRI QLever gives an "unknown value" statement. #}
 {% macro qid(col) -%}
-  replace({{ col }}, 'http://www.wikidata.org/entity/', '')
+  nullif(regexp_extract({{ col }}, '^http://www\.wikidata\.org/entity/(Q\d+)$', 1), '')
 {%- endmacro %}
 
 {# Bronze keeps every load; silver reads only the newest snapshot. #}
