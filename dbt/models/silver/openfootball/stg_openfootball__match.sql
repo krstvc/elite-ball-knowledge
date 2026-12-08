@@ -24,7 +24,13 @@ parsed as (
         match_index,
         j ->> '$.round' as round,
         j ->> '$.group' as group_name,
-        try_cast(j ->> '$.date' as date) as match_date,
+        -- a split season's spring dates written with the start year (en.3 2025-26 has 2025-01-01 for 2026-01-01):
+        -- a date before June of the start year moves forward a year
+        case
+            when season like '____-__' and try_cast(j ->> '$.date' as date) < make_date(try_cast(left(season, 4) as int), 6, 1)
+                then try_cast(j ->> '$.date' as date) + interval 1 year
+            else try_cast(j ->> '$.date' as date)
+        end::date as match_date,
         j ->> '$.time' as kickoff_time,
         j ->> '$.team1' as team1_name,
         j ->> '$.team2' as team2_name,
