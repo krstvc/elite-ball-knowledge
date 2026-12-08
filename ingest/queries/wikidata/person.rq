@@ -1,8 +1,10 @@
 # One row per football person x occupation (player / manager). Universe of the platform.
-SELECT ?person ?occupation ?label_en ?label_mul ?description ?gender ?birth_date ?birth_precision ?death_date ?sitelinks WHERE {
+# ?human: set when the item is a human (Q5), not a fictional character or a mistyped item.
+SELECT ?person ?occupation ?human ?label_en ?label_mul ?description ?gender ?birth_date ?birth_precision ?death_date ?sitelinks WHERE {
   VALUES ?occupation { wd:Q937857 wd:Q628099 }
   ?person wdt:P106 ?occupation ; wikibase:sitelinks ?sitelinks .
   FILTER(?sitelinks >= $MIN_SITELINKS)
+  OPTIONAL { ?person wdt:P31 ?human FILTER(?human = wd:Q5) }
   OPTIONAL { ?person rdfs:label ?label_en FILTER(LANG(?label_en) = "en") }
   OPTIONAL { ?person rdfs:label ?label_mul FILTER(LANG(?label_mul) = "mul") }
   OPTIONAL { ?person schema:description ?description FILTER(LANG(?description) = "en") }

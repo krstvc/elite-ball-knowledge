@@ -59,7 +59,7 @@ Then `{{ source('ebk', 'dim_person') }}` and:
 
 | Macro | Returns |
 |---|---|
-| `ebk.career_path(person_filter, min_clubs, include_loans)` | one row per person: senior clubs in order |
+| `ebk.career_path(person_filter, min_clubs, include_loans, include_undated)` | one row per person: senior clubs in order (by default only careers with every spell dated) |
 | `ebk.grid_cells(attributes, min_answers)` | attribute pairs with enough people in common (grid games) |
 | `ebk.daily_pick(relation, id_column, game_key, day, n)` | the same pick for everyone on a given day |
 | `ebk.fame_between(lo, hi, alias)` | difficulty filter on `fame_percentile` |
@@ -74,7 +74,7 @@ Each release folder has `ebk.duckdb`, `gold/<table>.parquet` for tools other tha
 | Model | Grain | Powers |
 |---|---|---|
 | `dim_person` | person: players, managers, and their relatives | who-are-ya, search, difficulty via `fame_percentile` |
-| `dim_team` | club / national / national_youth team | grids, filters (`is_reserve`, `is_women`) |
+| `dim_team` | club / national / national_youth team (plus futsal, beach soccer and other sports' teams football people also played for) | grids, filters (`team_type`, `is_reserve`, `is_women`) |
 | `dim_nation` | country, incl. dissolved | nationality questions |
 | `dim_competition` | competition with match data (`en.1`, `worldcup`, `uefa.cl`…) | filters |
 | `fct_career_spell` | person × team stint, in `career_order` | career path, grids |
@@ -88,7 +88,7 @@ Each release folder has `ebk.duckdb`, `gold/<table>.parquet` for tools other tha
 | `fct_match` | match: score after 90/120 min, half-time, penalties, `winner_side` | results quizzes, higher/lower |
 | `fct_match_goal` | goal: minute, penalty, own goal, `scorer_id` | "who scored in the final" |
 | `fct_match_lineup` | player in a match lineup (starter/bench, captain) | squad quizzes |
-| `fct_standing` | final league table row, computed from results | "who finished 3rd" |
+| `fct_standing` | league table row, computed from results (`is_final` once every match is played) | "who finished 3rd" |
 | `coverage` | competition × season: matches, goals, lineups and how many resolved to IDs | knowing what to trust |
 
 Things to know:

@@ -17,6 +17,7 @@ with statements as (
         {{ wd_date('end_date') }} as end_date,
         coalesce(cast(end_precision as int), 0) as end_precision
     from ({{ latest_load('wikidata', 'coach_spell') }})
+    where {{ qid('person') }} in (select person_id from {{ ref('stg_wikidata__person') }}) and {{ qid('team') }} is not null
 ),
 
 stints as (

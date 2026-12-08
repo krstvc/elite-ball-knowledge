@@ -1,5 +1,5 @@
 unit_tests:
-  - name: open_ended_spell_runs_to_now_only_if_recent_and_alive
+  - name: open_ended_spell_runs_to_now_only_if_recent_and_alive_and_not_followed
     model: int_career_spell_span
     given:
       - input: ref('stg_wikidata__career_spell')
@@ -8,16 +8,31 @@ unit_tests:
           - {spell_id: old, person_id: alive, team_id: t, start_date: 1950-01-01, end_date: null}
           - {spell_id: dead, person_id: gone, team_id: t, start_date: "{{ (modules.datetime.date.today().year - 2) }}-01-01", end_date: null}
           - {spell_id: closed, person_id: alive, team_id: t, start_date: 2001-01-01, end_date: 2003-01-01}
+          # mover: open spells at a reserve side and a club end when the next senior club spell starts; a loan does not end them
+          - {spell_id: reserve, person_id: mover, team_id: b, start_date: "{{ (modules.datetime.date.today().year - 12) }}-01-01", end_date: null, is_loan: false}
+          - {spell_id: first, person_id: mover, team_id: t, start_date: "{{ (modules.datetime.date.today().year - 10) }}-01-01", end_date: null, is_loan: false}
+          - {spell_id: loan, person_id: mover, team_id: u, start_date: "{{ (modules.datetime.date.today().year - 7) }}-01-01", end_date: null, is_loan: true}
+          - {spell_id: next, person_id: mover, team_id: u, start_date: "{{ (modules.datetime.date.today().year - 5) }}-01-01", end_date: null, is_loan: false}
       - input: ref('stg_wikidata__person')
         rows:
           - {person_id: alive, death_date: null}
           - {person_id: gone, death_date: 2020-01-01}
+          - {person_id: mover, death_date: null}
+      - input: ref('stg_wikidata__team')
+        rows:
+          - {team_id: t, team_type: club, is_reserve: false}
+          - {team_id: u, team_type: club, is_reserve: false}
+          - {team_id: b, team_type: club, is_reserve: true}
     expect:
       rows:
         - {spell_id: recent, end_year_effective: "{{ modules.datetime.date.today().year }}"}
         - {spell_id: old, end_year_effective: 1950}
         - {spell_id: dead, end_year_effective: "{{ (modules.datetime.date.today().year - 2) }}"}
         - {spell_id: closed, end_year_effective: 2003}
+        - {spell_id: reserve, end_year_effective: "{{ (modules.datetime.date.today().year - 10) }}"}
+        - {spell_id: first, end_year_effective: "{{ (modules.datetime.date.today().year - 5) }}"}
+        - {spell_id: loan, end_year_effective: "{{ modules.datetime.date.today().year }}"}
+        - {spell_id: next, end_year_effective: "{{ modules.datetime.date.today().year }}"}
 
   - name: player_names_match_by_best_level
     model: int_player_resolution
