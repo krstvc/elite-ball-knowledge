@@ -3,6 +3,7 @@ import io
 import pathlib
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 
 import pageviews
@@ -47,6 +48,19 @@ class Resume(unittest.TestCase):
             got = io.BufferedReader(pageviews.ResumingReader("http://x")).read()
         self.assertEqual(got, data)
         self.assertEqual(requests, [None, "bytes=3000-", "bytes=6000-", "bytes=9000-"])
+
+
+class Published(unittest.TestCase):
+    def head(self, code):
+        def urlopen(req, timeout):
+            if code != 200:
+                raise urllib.error.HTTPError(req.full_url, code, "error", {}, None)
+        return mock.patch.object(pageviews.urllib.request, "urlopen", urlopen)
+
+    def test_a_server_error_skips_the_month_instead_of_failing_the_build(self):
+        for code, expected in [(200, True), (404, False), (503, False)]:
+            with self.head(code):
+                self.assertIs(pageviews.published("2026-10"), expected)
 
 
 class Window(unittest.TestCase):

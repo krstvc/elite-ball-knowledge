@@ -106,7 +106,8 @@ Things to know:
   link a title to `fct_match` / `fct_standing` when match data covers that season. `team_id` is the team
   careers are recorded on, which can differ from Wikidata's `winner_id` (e.g. a multi-sport club).
   `fct_person_honour` is derived: a player shares a club title when a career spell covers the whole season, so
-  mid-season arrivals are missed rather than wrongly counted. A national-team title goes to the players in that
+  mid-season arrivals are missed rather than wrongly counted. A season on loan at another club doesn't count, and
+  neither does a youth competition the club's youth side won. A national-team title goes to the players in that
   tournament's lineups, so only tournaments with lineups count (every World Cup).
 
 ## How it works
