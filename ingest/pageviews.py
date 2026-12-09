@@ -21,7 +21,6 @@ import io
 import shutil
 import tempfile
 import time
-import urllib.error
 import urllib.request
 from collections.abc import Iterable
 
@@ -51,10 +50,10 @@ def published(month: str) -> bool:
     try:
         urllib.request.urlopen(urllib.request.Request(dump_url(month), method="HEAD", headers=HEADERS), timeout=60)
         return True
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return False
-        raise
+    except (OSError, http.client.HTTPException) as e:  # HTTPError and URLError are OSErrors
+        if getattr(e, "code", None) != 404:  # 404: not out yet; anything else must not fail the build
+            log.warning("%s: could not check for the dump (%s), skipping it this run", month, e)
+        return False
 
 
 class ResumingReader(io.RawIOBase):

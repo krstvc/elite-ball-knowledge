@@ -45,11 +45,12 @@ class Resume(unittest.TestCase):
         (self.data / "q" / "t.rq").write_text("SELECT ?a WHERE { ?a ?b ?c }")
         self.calls = 0
 
-    def serve(self, total):
+    def serve(self, total, cut_at_call=None):
         def download(req, path, deadline=None):
             self.calls += 1
             offset = int(req.data.decode().rsplit("OFFSET+", 1)[1])
-            path.write_text("a\n" + "".join(f"Q{i}\n" for i in range(offset, min(offset + 2, total))))
+            end = offset if self.calls == cut_at_call else min(offset + 2, total)  # a stream cut before its first row
+            path.write_text("a\n" + "".join(f"Q{i}\n" for i in range(offset, end)))
         return mock.patch.object(wikidata, "download", download)
 
     def snapshot(self, day, rows):
@@ -57,10 +58,16 @@ class Resume(unittest.TestCase):
         out.mkdir(parents=True)
         duckdb.sql(f"copy (select 'Q' || range as a from range({rows})) to '{out / 'data.parquet'}' (format parquet)")
 
-    def test_without_a_previous_snapshot_a_short_page_is_confirmed_by_an_empty_one(self):
+    def test_without_a_previous_snapshot_a_short_page_is_confirmed_by_two_empty_ones(self):
         with self.serve(5):
             self.assertEqual(wikidata.fetch("t", 0, "2026-12-07"), 5)
-        self.assertEqual(self.calls, 4)  # 2 + 2 + 1 + empty
+        self.assertEqual(self.calls, 5)  # 2 + 2 + 1 + empty + empty
+
+    def test_a_page_cut_before_its_first_row_does_not_end_the_table(self):
+        self.snapshot("2026-11-30", 5)
+        with self.serve(5, cut_at_call=2):
+            self.assertEqual(wikidata.fetch("t", 0, "2026-12-07"), 5)  # not 2: the cut is asked again
+        self.assertEqual(self.calls, 4)  # 2 + cut + 2 + 1
 
     def test_short_page_in_line_with_last_snapshot_ends_the_table(self):
         self.snapshot("2026-11-30", 5)
@@ -72,7 +79,22 @@ class Resume(unittest.TestCase):
         self.snapshot("2026-11-30", 50)
         with self.serve(5):
             self.assertEqual(wikidata.fetch("t", 0, "2026-12-07"), 5)
-        self.assertEqual(self.calls, 4)
+        self.assertEqual(self.calls, 5)
+
+    def test_a_failing_table_does_not_stop_the_others(self):
+        for name in ("broken", "fine"):
+            (self.data / "q" / f"{name}.rq").write_text("SELECT ?a WHERE { ?a ?b ?c }")
+        fetched = []
+
+        def fetch(entity, *args):
+            if entity == "broken":
+                raise RuntimeError("cut mid-line")
+            fetched.append(entity)
+            return 1
+
+        with mock.patch.object(wikidata, "fetch", fetch), mock.patch("sys.argv", ["wikidata.py", "--only", "broken", "fine"]):
+            wikidata.main()
+        self.assertEqual(fetched, ["fine"])
 
     def test_past_deadline_raises_before_requesting(self):
         with self.serve(5), self.assertRaises(wikidata.DeadlineReached):

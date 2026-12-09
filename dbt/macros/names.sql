@@ -1,10 +1,13 @@
 {# Name normalization for matching names across sources. Applied identically to both sides of a match. #}
 
-{# Full stops dropped (F.C. = FC), letters/digits only, lower case, no accents, German umlaut spellings folded (Hoettges = Höttges), single spaces. #}
+{# Full stops dropped (F.C. = FC), letters/digits only, lower case, no accents, German umlaut spellings folded (Hoettges = Höttges), single spaces.
+   Letters strip_accents leaves alone are spelled out first, or the letter filter would delete them (Solskjær = SOLSKJAER). #}
 {% macro norm_name(col) -%}
   trim(regexp_replace(
     replace(replace(replace(
-      regexp_replace(lower(strip_accents(replace({{ col }}, '.', ''))), '[^a-z0-9]+', ' ', 'g'),
+      regexp_replace(strip_accents(
+        replace(replace(replace(replace(translate(lower(replace({{ col }}, '.', '')), 'øłđðı', 'olddi'), 'ß', 'ss'), 'æ', 'ae'), 'œ', 'oe'), 'þ', 'th')
+      ), '[^a-z0-9]+', ' ', 'g'),
     'oe', 'o'), 'ue', 'u'), 'ae', 'a'),
   '\s+', ' ', 'g'))
 {%- endmacro %}

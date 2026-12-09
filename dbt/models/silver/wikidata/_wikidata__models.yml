@@ -18,3 +18,34 @@ models:
   - name: stg_wikidata__person_award
   - name: stg_wikidata__person_sitelink
     data_tests: [{unique_combination: {arguments: {columns: [person_id, wiki, title]}}}]
+
+unit_tests:
+  - name: a_dated_stint_stated_twice_is_kept_once
+    model: stg_wikidata__career_spell
+    given:
+      # SQL rows: dbt cannot read column types from the external Parquet source
+      - input: source('wikidata', 'career_spell')
+        format: sql
+        rows: |
+          select * from (values
+            ('bare', 'Q10', '2005-01-01T00:00:00Z', '2007-01-01T00:00:00Z', null),
+            ('full', 'Q10', '2005-01-01T00:00:00Z', '2007-01-01T00:00:00Z', '40'),
+            -- undated stints at one club may be two different ones: both stay
+            ('undated1', 'Q10', null, null, null),
+            ('undated2', 'Q10', null, null, null),
+            ('next', 'Q11', '2007-01-01T00:00:00Z', null, null)
+          ) t(id, team_qid, start_date, end_date, appearances),
+          lateral (select
+            'http://www.wikidata.org/entity/statement/' || id as statement,
+            'http://www.wikidata.org/entity/Q1' as person,
+            'http://www.wikidata.org/entity/' || team_qid as team,
+            '9' as start_precision, '9' as end_precision, null::varchar as goals, null::varchar as acquisition,
+            date '2026-12-06' as load_date)
+      - input: ref('stg_wikidata__person')
+        rows: [{person_id: Q1}]
+    expect:
+      rows:
+        - {spell_id: full, appearances: 40}
+        - {spell_id: undated1, appearances: null}
+        - {spell_id: undated2, appearances: null}
+        - {spell_id: next, appearances: null}
