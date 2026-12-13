@@ -121,8 +121,9 @@ def fetch(entity: str, min_sitelinks: int, load_date: str, deadline: float | Non
         # So: page through the cached result, pause as long as each page took, and use offset = rows received
         # so far, so a page cut at a line break is re-requested from where it stopped. A mid-line cut fails
         # the strict parse below. A short page normally means the end, but a cut page is short too, so stop on
-        # it only when the total is in line with the last snapshot; otherwise ask for the next (empty) page.
-        csvs, rows, t0 = [], 0, time.monotonic()
+        # it only when the total is in line with the last snapshot; otherwise ask for the next (empty) page. A stream
+        # cut before its first row is an empty page too, so an empty page ends the table only when asked twice.
+        csvs, rows, t0, empty_pages = [], 0, time.monotonic(), 0
         while True:
             if deadline is not None and time.monotonic() > deadline:
                 raise DeadlineReached
@@ -137,7 +138,11 @@ def fetch(entity: str, min_sitelinks: int, load_date: str, deadline: float | Non
             time.sleep(time.monotonic() - started)
             page_rows = con.sql(f"select count(*) from read_csv('{path}', {CSV_OPTS})").fetchall()[0][0]
             if page_rows == 0:
-                break
+                empty_pages += 1
+                if empty_pages == 2:
+                    break
+                continue
+            empty_pages = 0
             csvs.append(path)
             rows += page_rows
             log.info("%s: page %d, %s rows, %.0fs", entity, len(csvs), f"{rows:,}", time.monotonic() - t0)
@@ -165,6 +170,7 @@ def main() -> None:
     deadline = time.monotonic() + args.deadline_minutes * 60 if args.deadline_minutes else None
     todo = plan(args.only or entities, today, args.max_age_days)
     log.info("fetching %d tables, oldest first: %s", len(todo), ", ".join(todo) or "none")
+    failed = []
     for i, entity in enumerate(todo):
         log.info("%s: fetching", entity)
         try:
@@ -172,7 +178,13 @@ def main() -> None:
         except DeadlineReached:
             log.warning("deadline reached, left on their last snapshot: %s", ", ".join(todo[i:]))
             break
+        except Exception:  # one bad table must not cost the others, or the week's build: it keeps its last snapshot
+            log.exception("%s: failed, left on its last snapshot", entity)
+            failed.append(entity)
+            continue
         log.info("%s: done, %s rows", entity, f"{rows:,}")
+    if failed:
+        log.error("failed, left on their last snapshot: %s", ", ".join(failed))
 
 
 if __name__ == "__main__":

@@ -48,17 +48,20 @@ unit_tests:
           - {season_id: s2223, season_name: "2022–23 League", competition_qid: league, competition_name: League, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team, team_id: club}
           - {season_id: final21, season_name: "2020 Super Cup", competition_qid: cup, competition_name: Cup, start_year: 2021, end_year: 2021, winner_id: club, winner_kind: team, team_id: club}
           - {season_id: wc22, season_name: "2022 World Cup", competition_qid: wc, competition_name: World Cup, start_year: 2022, end_year: 2022, winner_id: nat, winner_kind: team, team_id: nat, competition_id: worldcup, season: "2022"}
+          # won by the club's youth side, recorded on the club
+          - {season_id: yc23, season_name: "2022–23 FA Youth Cup", competition_qid: ycup, competition_name: FA Youth Cup, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team, team_id: club}
       - input: ref('stg_wikidata__season_winner')
         rows:
           - {season_id: s2223, competition_id: league, winner_id: club, start_date: null, end_date: null, point_in_time: null}
           - {season_id: final21, competition_id: cup, winner_id: club, start_date: null, end_date: null, point_in_time: 2021-01-13}
           - {season_id: wc22, competition_id: wc, winner_id: nat, start_date: 2022-11-20, end_date: 2022-12-18, point_in_time: null}
+          - {season_id: yc23, competition_id: ycup, winner_id: club, start_date: null, end_date: null, point_in_time: null}
       - input: ref('dim_team')
         rows:
           - {team_id: club, team_type: club}
           - {team_id: nat, team_type: national}
       - input: ref('dim_person')
-        rows: [{person_id: stayer}, {person_id: summer_signing}, {person_id: left_2022}, {person_id: precise_late}, {person_id: boss}, {person_id: squad_member}, {person_id: capped}]
+        rows: [{person_id: stayer}, {person_id: summer_signing}, {person_id: left_2022}, {person_id: precise_late}, {person_id: boss}, {person_id: squad_member}, {person_id: capped}, {person_id: loaned_out}, {person_id: loaned_later}, {person_id: old_boss}, {person_id: moved_boss}]
       - input: ref('int_career_spell_span')
         rows:
           - {person_id: stayer, team_id: club, start_date: 2020-01-01, end_date: 2024-01-01, start_year: 2020, end_year_effective: 2024, is_precise: false}
@@ -66,9 +69,20 @@ unit_tests:
           - {person_id: left_2022, team_id: club, start_date: 2018-01-01, end_date: 2022-01-01, start_year: 2018, end_year_effective: 2022, is_precise: false}
           - {person_id: precise_late, team_id: club, start_date: 2021-08-01, end_date: 2023-06-30, start_year: 2021, end_year_effective: 2023, is_precise: true}
           - {person_id: capped, team_id: nat, start_date: 2015-01-01, end_date: null, start_year: 2015, end_year_effective: 2026, is_precise: false}
+          # on the club's books 2020-2024, but on loan elsewhere for 2022-23
+          - {person_id: loaned_out, team_id: club, start_date: 2020-01-01, end_date: 2024-01-01, start_year: 2020, end_year_effective: 2024, is_precise: false, is_loan: false}
+          - {person_id: loaned_out, team_id: other, start_date: 2022-01-01, end_date: 2023-01-01, start_year: 2022, end_year_effective: 2023, is_precise: false, is_loan: true}
+          # loaned out in February 2021, after the January 2021 final
+          - {person_id: loaned_later, team_id: club, start_date: 2020-07-01, end_date: 2023-06-30, start_year: 2020, end_year_effective: 2023, is_precise: true, is_loan: false}
+          - {person_id: loaned_later, team_id: other, start_date: 2021-02-01, end_date: 2021-06-30, start_year: 2021, end_year_effective: 2021, is_precise: true, is_loan: true}
       - input: ref('stg_wikidata__coach_spell')
         rows:
           - {person_id: boss, team_id: club, role: head_coach, start_date: 2022-07-01, end_date: null}
+          # open-ended since 1990: lasts a season, not to today
+          - {person_id: old_boss, team_id: club, role: head_coach, start_date: 1990-07-01, end_date: null}
+          # open-ended at the club, then took another job in 2022: gone before 2022-23 ends
+          - {person_id: moved_boss, team_id: club, role: head_coach, start_date: 2021-01-01, end_date: null}
+          - {person_id: moved_boss, team_id: elsewhere, role: head_coach, start_date: 2022-01-01, end_date: null}
       - input: ref('fct_match')
         rows:
           - {match_id: final, competition_id: worldcup, season: "2022"}
@@ -78,13 +92,18 @@ unit_tests:
           - {match_id: final, team_id: nat, person_id: null}
     expect:
       # summer_signing (2023) and left_2022 miss 2022–23; precise_late joined after the January 2021 final;
-      # a national-team spell (capped) is not a World Cup squad: only lineups count
+      # a national-team spell (capped) is not a World Cup squad: only lineups count; nobody at the first team
+      # won the youth cup; loaned_out was away for 2022-23; old_boss and moved_boss had left by 2023
       rows:
         - {person_id: stayer, season_id: s2223, via: player}
         - {person_id: stayer, season_id: final21, via: player}
         - {person_id: left_2022, season_id: final21, via: player}
         - {person_id: precise_late, season_id: s2223, via: player}
         - {person_id: boss, season_id: s2223, via: coach}
+        - {person_id: loaned_out, season_id: final21, via: player}
+        - {person_id: loaned_later, season_id: final21, via: player}
+        - {person_id: loaned_later, season_id: s2223, via: player}
+        - {person_id: moved_boss, season_id: final21, via: coach}
         - {person_id: squad_member, season_id: wc22, via: player}
 
   - name: honour_goes_to_the_team_careers_are_recorded_on

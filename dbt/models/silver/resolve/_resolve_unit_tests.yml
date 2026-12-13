@@ -1,5 +1,5 @@
 unit_tests:
-  - name: open_ended_spell_runs_to_now_only_if_recent_and_alive_and_not_followed
+  - name: open_ended_spell_runs_to_now_only_if_recent_alive_unfollowed_and_young
     model: int_career_spell_span
     given:
       - input: ref('stg_wikidata__career_spell')
@@ -13,16 +13,22 @@ unit_tests:
           - {spell_id: first, person_id: mover, team_id: t, start_date: "{{ (modules.datetime.date.today().year - 10) }}-01-01", end_date: null, is_loan: false}
           - {spell_id: loan, person_id: mover, team_id: u, start_date: "{{ (modules.datetime.date.today().year - 7) }}-01-01", end_date: null, is_loan: true}
           - {spell_id: next, person_id: mover, team_id: u, start_date: "{{ (modules.datetime.date.today().year - 5) }}-01-01", end_date: null, is_loan: false}
+          # retired: a last spell started at 35 with no end ends at 40; an under-21 spell with no end ends at 23
+          - {spell_id: veteran, person_id: old_timer, team_id: t, start_date: "{{ (modules.datetime.date.today().year - 15) }}-01-01", end_date: null, is_loan: false}
+          - {spell_id: youth, person_id: prospect, team_id: y, start_date: "{{ (modules.datetime.date.today().year - 12) }}-01-01", end_date: null, is_loan: false}
       - input: ref('stg_wikidata__person')
         rows:
           - {person_id: alive, death_date: null}
           - {person_id: gone, death_date: 2020-01-01}
           - {person_id: mover, death_date: null}
+          - {person_id: old_timer, death_date: null, birth_date: "{{ (modules.datetime.date.today().year - 50) }}-05-01"}
+          - {person_id: prospect, death_date: null, birth_date: "{{ (modules.datetime.date.today().year - 30) }}-05-01"}
       - input: ref('stg_wikidata__team')
         rows:
           - {team_id: t, team_type: club, is_reserve: false}
           - {team_id: u, team_type: club, is_reserve: false}
           - {team_id: b, team_type: club, is_reserve: true}
+          - {team_id: y, team_type: national_youth, is_reserve: false}
     expect:
       rows:
         - {spell_id: recent, end_year_effective: "{{ modules.datetime.date.today().year }}"}
@@ -31,8 +37,11 @@ unit_tests:
         - {spell_id: closed, end_year_effective: 2003}
         - {spell_id: reserve, end_year_effective: "{{ (modules.datetime.date.today().year - 10) }}"}
         - {spell_id: first, end_year_effective: "{{ (modules.datetime.date.today().year - 5) }}"}
-        - {spell_id: loan, end_year_effective: "{{ modules.datetime.date.today().year }}"}
+        # a loan with no end date lasts a season
+        - {spell_id: loan, end_year_effective: "{{ (modules.datetime.date.today().year - 6) }}"}
         - {spell_id: next, end_year_effective: "{{ modules.datetime.date.today().year }}"}
+        - {spell_id: veteran, end_year_effective: "{{ (modules.datetime.date.today().year - 10) }}"}
+        - {spell_id: youth, end_year_effective: "{{ (modules.datetime.date.today().year - 7) }}"}
 
   - name: player_names_match_by_best_level
     model: int_player_resolution
@@ -46,11 +55,17 @@ unit_tests:
           - {match_id: m, team_side: 1, scorer_name: "PETERS Martin", is_own_goal: false}
           - {match_id: m, team_side: 1, scorer_name: "Roger Hunt", is_own_goal: false}
           - {match_id: m, team_side: 1, scorer_name: "John Doe", is_own_goal: false}
+          - {match_id: m, team_side: 1, scorer_name: "Ole Gunnar SOLSKJAER", is_own_goal: false}
+          - {match_id: m, team_side: 1, scorer_name: "Thordur GUDJONSSON", is_own_goal: false}
+          - {match_id: m, team_side: 1, scorer_name: "CARLOS ALBERTO", is_own_goal: false}
+          - {match_id: m, team_side: 1, scorer_name: "Jean Onana", is_own_goal: false}
+          - {match_id: m26, team_side: 1, scorer_name: "Nadiem Amiri", is_own_goal: false}
       - input: ref('stg_openfootball__lineup')
         rows: []
       - input: ref('int_match')
         rows:
           - {match_id: m, match_date: 1966-07-30, team1_id: home, team2_id: away}
+          - {match_id: m26, match_date: 2026-06-20, team1_id: home, team2_id: away}
       - input: ref('int_career_spell_span')
         rows:
           - {person_id: lucien, team_id: home, start_year: 1960, end_year_effective: 1970}
@@ -63,6 +78,13 @@ unit_tests:
           - {person_id: hunt, team_id: liverpool, start_year: 1959, end_year_effective: 1969}
           - {person_id: doe_a, team_id: x, start_year: 1960, end_year_effective: 1970}
           - {person_id: doe_b, team_id: y, start_year: 1960, end_year_effective: 1970}
+          - {person_id: solskjaer, team_id: home, start_year: 1966, end_year_effective: 1970}
+          - {person_id: gudjonsson, team_id: home, start_year: 1966, end_year_effective: 1970}
+          - {person_id: carlos_then, team_id: z, start_year: 1963, end_year_effective: 1977}
+          - {person_id: carlos_now, team_id: z, start_year: 2003, end_year_effective: 2010}
+          - {person_id: onana_now, team_id: z, start_year: 2018, end_year_effective: 2026}
+          # Wikidata stops at 2019, but he is 29 in 2026
+          - {person_id: amiri, team_id: z, start_year: 2014, end_year_effective: 2019}
       - input: ref('stg_wikidata__person')
         rows:
           - {person_id: lucien, name: Lucien Laurent}
@@ -75,6 +97,12 @@ unit_tests:
           - {person_id: hunt, name: Roger Hunt}
           - {person_id: doe_a, name: John Doe}
           - {person_id: doe_b, name: John Doe}
+          - {person_id: solskjaer, name: Ole Gunnar Solskjær}
+          - {person_id: gudjonsson, name: Þórður Guðjónsson}
+          - {person_id: carlos_then, name: Carlos Alberto}
+          - {person_id: carlos_now, name: Carlos Alberto}
+          - {person_id: onana_now, name: Jean Onana, birth_date: 2000-01-01}
+          - {person_id: amiri, name: Nadiem Amiri, birth_date: 1996-10-27}
     expect:
       # own goal by team 2's list is scored by a team 1 player
       rows:
@@ -83,5 +111,11 @@ unit_tests:
         - {team_id: home, match_year: 1966, player_name: "Smith", person_id: null, match_method: ambiguous}
         - {team_id: home, match_year: 1966, player_name: "Hoettges", person_id: hottges, match_method: surname}
         - {team_id: home, match_year: 1966, player_name: "PETERS Martin", person_id: peters, match_method: exact}
-        # no spell at the team: fall back to a name only one player has; "John Doe" is two people, so no match
+        - {team_id: home, match_year: 1966, player_name: "Ole Gunnar SOLSKJAER", person_id: solskjaer, match_method: exact}
+        - {team_id: home, match_year: 1966, player_name: "Thordur GUDJONSSON", person_id: gudjonsson, match_method: exact}
+        # no spell at the team: fall back to a name only one player of playing age has. "John Doe" is two, so no
+        # match; the other Carlos Alberto (no birth date: by his first spell) and Jean Onana played decades later
         - {team_id: home, match_year: 1966, player_name: "Roger Hunt", person_id: hunt, match_method: name_only}
+        - {team_id: home, match_year: 1966, player_name: "John Doe", person_id: null, match_method: ambiguous}
+        - {team_id: home, match_year: 1966, player_name: "CARLOS ALBERTO", person_id: carlos_then, match_method: name_only}
+        - {team_id: home, match_year: 2026, player_name: "Nadiem Amiri", person_id: amiri, match_method: name_only}

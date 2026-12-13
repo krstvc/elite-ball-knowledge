@@ -5,7 +5,10 @@
 --   3 surname     one-word source name = surname         "Maschinot"    = André Maschinot
 --   4 one_name    one-word source name = any name word   "ALISSON"      = Alisson Becker
 --   5 name_only   no candidate at the team (Wikidata often lacks recent moves): a multi-word name that exactly one
---                 player in Wikidata has                  "Nadiem Amiri" at Mainz 2026
+--                 player of playing age then has (15 to 45; with no birth date, from 2 years before their first
+--                 spell to 25 after: Wikidata's latest spells are often missing)
+--                                                         "Nadiem Amiri" at Mainz 2026; "CARLOS ALBERTO" in
+--                                                         1970 is not the Carlos Alberto born in 1984
 with appearances as (
     select
         case when g.is_own_goal then (case g.team_side when 1 then m.team2_id else m.team1_id end)
@@ -27,8 +30,8 @@ source_names as (
 ),
 
 person_names as (
-    select person_id, n, string_split(n, ' ') as words
-    from (select person_id, {{ norm_name('name') }} as n from {{ ref('stg_wikidata__person') }})
+    select person_id, n, string_split(n, ' ') as words, birth_year
+    from (select person_id, {{ norm_name('name') }} as n, year(birth_date) as birth_year from {{ ref('stg_wikidata__person') }})
 ),
 
 candidates as (
@@ -54,22 +57,25 @@ at_team as (
     qualify level = min(level) over (partition by team_id, match_year, player_name)
 ),
 
-unique_names as (
-    select n, min(person_id) as person_id
-    from person_names
-    where person_id in (select person_id from {{ ref('int_career_spell_span') }})
-    group by 1
-    having count(*) = 1
+careers as (
+    select person_id, min(start_year) as first_year from {{ ref('int_career_spell_span') }} group by 1
+),
+
+name_only as (
+    select s.team_id, s.match_year, s.player_name, 5 as level, list(distinct p.person_id) as people
+    from source_names s
+    join person_names p on p.n = s.n
+    join careers c on c.person_id = p.person_id
+     and s.match_year between coalesce(p.birth_year + 15, c.first_year - 2) and coalesce(p.birth_year + 45, c.first_year + 25)
+    anti join at_team a using (team_id, match_year, player_name)
+    where len(s.words) > 1
+    group by 1, 2, 3
 ),
 
 ranked as (
     select * from at_team
     union all
-    select s.team_id, s.match_year, s.player_name, 5, [u.person_id]
-    from source_names s
-    join unique_names u on u.n = s.n
-    anti join at_team a using (team_id, match_year, player_name)
-    where len(s.words) > 1
+    select * from name_only
 )
 
 select
