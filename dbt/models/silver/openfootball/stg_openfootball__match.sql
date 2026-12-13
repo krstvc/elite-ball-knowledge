@@ -46,11 +46,21 @@ parsed as (
         try_cast(j ->> '$.attendance' as int) as attendance,
         j
     from preferred
+),
+
+listed_once as (
+    select * from parsed
+    -- some source files list a match twice (e.g. en.4 2025-26); keep the first listing
+    qualify row_number() over (
+        partition by competition_id, season, coalesce(match_date::varchar, round), team1_name, team2_name order by match_index
+    ) = 1
 )
 
 select
-    md5(concat_ws('|', competition_id, season, coalesce(match_date::varchar, round), team1_name, team2_name)) as match_id,
+    -- no date in the ID, so a rescheduled match keeps it; the same home team twice in one round (a replay) is
+    -- numbered by date
+    md5(concat_ws('|', competition_id, season, round, team1_name, team2_name, nullif(row_number() over (
+        partition by competition_id, season, round, team1_name, team2_name order by match_date, match_index
+    ), 1))) as match_id,
     *
-from parsed
--- some source files list a match twice (e.g. en.4 2025-26); keep the first listing
-qualify row_number() over (partition by match_id order by match_index) = 1
+from listed_once

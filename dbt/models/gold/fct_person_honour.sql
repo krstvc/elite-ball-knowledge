@@ -3,7 +3,7 @@
 -- date when both are precise, else by year (spell from the season's start year or earlier to its end year or
 -- later). Conservative: mid-season arrivals with year-only dates are missed rather than over-counted, and so is a
 -- season that ended with the player on loan at another club. A youth competition's winner is often recorded as the club itself: its
--- first-team players and coaches did not win it.
+-- first-team players and coaches did not win it. Nor does anyone share a contested title (see fct_honour).
 -- National-team titles: a player counts when they are in a lineup of the winning team in that tournament (a
 -- national-team spell is not a tournament squad), so only tournaments with lineups count (all World Cups).
 with honours as (
@@ -15,6 +15,7 @@ with honours as (
     join {{ ref('stg_wikidata__season_winner') }} w
       on w.season_id = h.season_id and w.competition_id = h.competition_qid and w.winner_id = h.winner_id
     left join {{ ref('dim_team') }} t on t.team_id = h.team_id
+    where not h.is_contested
 ),
 
 club_players as (
