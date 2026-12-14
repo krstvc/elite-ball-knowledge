@@ -45,17 +45,20 @@ unit_tests:
     given:
       - input: ref('fct_honour')
         rows:
-          - {season_id: s2223, season_name: "2022–23 League", competition_qid: league, competition_name: League, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team, team_id: club}
-          - {season_id: final21, season_name: "2020 Super Cup", competition_qid: cup, competition_name: Cup, start_year: 2021, end_year: 2021, winner_id: club, winner_kind: team, team_id: club}
-          - {season_id: wc22, season_name: "2022 World Cup", competition_qid: wc, competition_name: World Cup, start_year: 2022, end_year: 2022, winner_id: nat, winner_kind: team, team_id: nat, competition_id: worldcup, season: "2022"}
+          - {season_id: s2223, season_name: "2022–23 League", competition_qid: league, competition_name: League, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team, team_id: club, is_contested: false}
+          - {season_id: final21, season_name: "2020 Super Cup", competition_qid: cup, competition_name: Cup, start_year: 2021, end_year: 2021, winner_id: club, winner_kind: team, team_id: club, is_contested: false}
+          - {season_id: wc22, season_name: "2022 World Cup", competition_qid: wc, competition_name: World Cup, start_year: 2022, end_year: 2022, winner_id: nat, winner_kind: team, team_id: nat, competition_id: worldcup, season: "2022", is_contested: false}
           # won by the club's youth side, recorded on the club
-          - {season_id: yc23, season_name: "2022–23 FA Youth Cup", competition_qid: ycup, competition_name: FA Youth Cup, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team, team_id: club}
+          # another team is recorded as the winner too, and nothing tells which is right
+          - {season_id: lower23, season_name: "2022–23 Second League", competition_qid: league, competition_name: League, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team, team_id: club, is_contested: true}
+          - {season_id: yc23, season_name: "2022–23 FA Youth Cup", competition_qid: ycup, competition_name: FA Youth Cup, start_year: 2022, end_year: 2023, winner_id: club, winner_kind: team, team_id: club, is_contested: false}
       - input: ref('stg_wikidata__season_winner')
         rows:
           - {season_id: s2223, competition_id: league, winner_id: club, start_date: null, end_date: null, point_in_time: null}
           - {season_id: final21, competition_id: cup, winner_id: club, start_date: null, end_date: null, point_in_time: 2021-01-13}
           - {season_id: wc22, competition_id: wc, winner_id: nat, start_date: 2022-11-20, end_date: 2022-12-18, point_in_time: null}
           - {season_id: yc23, competition_id: ycup, winner_id: club, start_date: null, end_date: null, point_in_time: null}
+          - {season_id: lower23, competition_id: league, winner_id: club, start_date: null, end_date: null, point_in_time: null}
       - input: ref('dim_team')
         rows:
           - {team_id: club, team_type: club}
@@ -139,9 +142,81 @@ unit_tests:
       - input: ref('fct_match')
         rows:
           - {competition_id: de.1, season: 2022-23}
+      - input: ref('fct_standing')
+        rows: []
     expect:
       rows:
         - {season_id: s1, winner_id: assoc, team_id: football, winner_kind: team, competition_id: de.1, season: 2022-23}
         - {season_id: s2, winner_id: football, team_id: football, winner_kind: team, competition_id: null, season: null}
         - {season_id: s3, winner_id: ghost, team_id: null, winner_kind: unknown, competition_id: null, season: null}
         - {season_id: s4, winner_id: womens, team_id: womens, winner_kind: team, competition_id: null, season: null}
+
+  - name: a_contested_title_goes_to_the_team_singled_out_else_to_none
+    model: fct_honour
+    given:
+      # 40 editions with one winner, then: two seasons named after the league (the final table tells), the women's
+      # team on the men's league, a lower division's season filed under the league, two that nothing tells apart,
+      # and two editions with the same years (the 2019–20 season ran late)
+      - input: ref('stg_wikidata__season_winner')
+        format: sql
+        rows: |
+          select 'n' || y as season_id, y || '–' || right((y + 1)::varchar, 2) || ' La Liga' as season_name, 'liga' as competition_id, 'La Liga' as competition_name,
+                 'barca' as winner_id, 'Barcelona' as winner_name, []::varchar[] as related_ids, null::date as start_date, null::date as end_date, null::date as point_in_time,
+                 y as start_year, y + 1 as end_year
+          from range(1950, 1990) t(y)
+          union all
+          select season_id, season_name, 'liga', 'La Liga', winner_id, winner_id, []::varchar[], null::date, null::date, null::date, start_year, end_year
+          from (values
+              ('table_a', '2014–15 La Liga', 'barca', 2014, 2015),
+              ('table_b', '2014–15 La Liga', 'betis', 2014, 2015),
+              ('gender', '2015–16 La Liga', 'barca', 2015, 2016),
+              ('gender', '2015–16 La Liga', 'barca_women', 2015, 2016),
+              ('label_a', '2016–17 La Liga', 'barca', 2016, 2017),
+              ('label_b', '2016–17 Segunda División', 'betis', 2016, 2017),
+              ('tie', '2017–18 La Liga', 'barca', 2017, 2018),
+              ('tie', '2017–18 La Liga', 'madrid', 2017, 2018),
+              ('late', '2019–20 La Liga', 'madrid', 2020, 2021),
+              ('next', '2020–21 La Liga', 'barca', 2020, 2021)
+          ) v(season_id, season_name, winner_id, start_year, end_year)
+      - input: ref('fct_career_spell')
+        rows:
+          - {team_id: barca, person_id: a}
+      - input: ref('dim_team')
+        rows:
+          - {team_id: barca, name: Barcelona, is_women: false, is_reserve: false}
+          - {team_id: barca_women, name: Barcelona Femení, is_women: true, is_reserve: false}
+          - {team_id: betis, name: Betis, is_women: false, is_reserve: false}
+          - {team_id: madrid, name: Real Madrid, is_women: false, is_reserve: false}
+      - input: ref('dim_person')
+        rows: []
+      - input: ref('dim_competition')
+        rows:
+          - {competition_id: es.1, competition_qid: liga}
+      - input: ref('fct_match')
+        rows:
+          - {competition_id: es.1, season: 2014-15}
+      - input: ref('fct_standing')
+        rows:
+          - {competition_id: es.1, season: 2014-15, position: 1, team_id: barca, is_final: true}
+          - {competition_id: es.1, season: 2014-15, position: 2, team_id: betis, is_final: true}
+    expect:
+      format: sql
+      rows: |
+        select 'n' || y as season_id, y || '–' || right((y + 1)::varchar, 2) || ' La Liga' as season_name, 'liga' as competition_qid, 'La Liga' as competition_name,
+               y::bigint as start_year, y::bigint + 1 as end_year, 'barca' as winner_id, 'Barcelona' as winner_name, 'team' as winner_kind, 'barca' as team_id,
+               null::varchar as competition_id, null::varchar as season, false as is_contested
+        from range(1950, 1990) t(y)
+        union all
+        select season_id, season_name, 'liga', 'La Liga', start_year, end_year, winner_id, winner_name, 'team', winner_id, competition_id, season, is_contested
+        from (values
+            ('table_a', '2014–15 La Liga', 2014, 2015, 'barca', 'Barcelona', 'es.1', '2014-15', false),
+            ('table_b', '2014–15 La Liga', 2014, 2015, 'betis', 'Betis', 'es.1', '2014-15', true),
+            ('gender', '2015–16 La Liga', 2015, 2016, 'barca', 'Barcelona', null, null, false),
+            ('gender', '2015–16 La Liga', 2015, 2016, 'barca_women', 'Barcelona Femení', null, null, true),
+            ('label_a', '2016–17 La Liga', 2016, 2017, 'barca', 'Barcelona', null, null, false),
+            ('label_b', '2016–17 Segunda División', 2016, 2017, 'betis', 'Betis', null, null, true),
+            ('tie', '2017–18 La Liga', 2017, 2018, 'barca', 'Barcelona', null, null, true),
+            ('tie', '2017–18 La Liga', 2017, 2018, 'madrid', 'Real Madrid', null, null, true),
+            ('late', '2019–20 La Liga', 2020, 2021, 'madrid', 'Real Madrid', null, null, false),
+            ('next', '2020–21 La Liga', 2020, 2021, 'barca', 'Barcelona', null, null, false)
+        ) v(season_id, season_name, start_year, end_year, winner_id, winner_name, competition_id, season, is_contested)

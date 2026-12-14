@@ -1,5 +1,6 @@
 -- One row per season x competition x winner (a season can count for two competitions: "1968–69 Bundesliga"
 -- is also a German football championship season). Season years come from the season's dates, else from its label ("1993–94 ...").
+-- A team listed as a winner but placed lower ("results": runner-up) is left out.
 with statements as (
     select
         {{ qid('season') }} as season_id,
@@ -12,8 +13,11 @@ with statements as (
         min({{ wd_date('start_date') }}) as start_date,
         max({{ wd_date('end_date') }}) as end_date,
         min({{ wd_date('point_in_time') }}) as point_in_time
-    from ({{ latest_load('wikidata', 'season_winner') }})
+    -- union by name: a snapshot fetched before the query asked for result has no such column
+    from ({{ latest_load('wikidata', 'season_winner') }} union all by name select null::varchar as result where false)
     where {{ qid('winner') }} is not null
+      -- listed as a winner but placed lower: runner-up, second place, third place (2008 Club World Cup, Euro 2004)
+      and coalesce({{ qid('result') }}, '') not in ('Q3275569', 'Q33965523', 'Q33965792')
     group by season_id, competition_id, winner_id
 ),
 

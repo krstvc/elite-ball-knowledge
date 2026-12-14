@@ -1,0 +1,25 @@
+version: 2
+
+unit_tests:
+  - name: a_rescheduled_match_keeps_its_id
+    model: stg_openfootball__match
+    given:
+      # SQL rows: dbt cannot read column types from the external Parquet source
+      - input: source('openfootball', 'match')
+        format: sql
+        rows: |
+          select * from (values
+            ('2025-26/en.1.json', 0, '{"round": "Matchday 1", "date": "2025-12-30", "team1": "Arsenal", "team2": "Chelsea"}'),
+            ('2025-26/en.1.json', 1, '{"round": "Matchday 1", "date": "2025-12-30", "team1": "Arsenal", "team2": "Chelsea"}'),
+            ('1934/worldcup.json', 0, '{"round": "Quarter-final", "date": "1934-05-31", "team1": "Italy", "team2": "Spain"}'),
+            ('1934/worldcup.json', 1, '{"round": "Quarter-final", "date": "1934-06-01", "team1": "Italy", "team2": "Spain"}')
+          ) t(path, match_index, match_json),
+          lateral (select 'openfootball/england' as repo, null::varchar as competition_name, date '2026-12-06' as load_date)
+    expect:
+      # md5 of competition|season|round|team1|team2, plus |2 for the second time in a round: no date, so the match
+      # moved to 30 December has the ID it had on its first date. Listed twice, it is kept once; the 1934 replay
+      # (same round, same home team) gets an ID of its own.
+      rows:
+        - {match_id: a576451dcd84ea876b16da8eac00f6c8, match_date: 2025-12-30}
+        - {match_id: 8079ec12c8bb6519310c1eb75ea7236c, match_date: 1934-05-31}
+        - {match_id: dafcf186bae6c849b7d4d20c3620b5cd, match_date: 1934-06-01}

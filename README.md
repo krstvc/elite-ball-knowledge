@@ -107,7 +107,10 @@ Things to know:
   careers are recorded on, which can differ from Wikidata's `winner_id` (e.g. a multi-sport club).
   `fct_person_honour` is derived: a player shares a club title when a career spell covers the whole season, so
   mid-season arrivals are missed rather than wrongly counted. A season on loan at another club doesn't count, and
-  neither does a youth competition the club's youth side won. A national-team title goes to the players in that
+  neither does a youth competition the club's youth side won. When a competition with one winner a season lists
+  two for the same edition (a lower division's season filed under the top league), `is_contested` marks the one
+  that isn't on top of the final table, of the competition's gender, or named after it; if nothing tells them
+  apart, it marks both. Contested titles go to no player. A national-team title goes to the players in that
   tournament's lineups, so only tournaments with lineups count (every World Cup).
 
 ## How it works

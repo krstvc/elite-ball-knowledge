@@ -49,3 +49,42 @@ unit_tests:
         - {spell_id: undated1, appearances: null}
         - {spell_id: undated2, appearances: null}
         - {spell_id: next, appearances: null}
+
+  - name: a_team_placed_below_first_is_not_a_winner
+    model: stg_wikidata__season_winner
+    given:
+      - input: source('wikidata', 'season_winner')
+        format: sql
+        rows: |
+          select * from (values
+            ('Q852061', 'Q1'),
+            ('Q3275569', 'Q2'),
+            ('Q33965792', 'Q3'),
+            (null, 'Q4')
+          ) t(result_qid, winner_qid),
+          lateral (select
+            'http://www.wikidata.org/entity/' || winner_qid as winner, 'http://www.wikidata.org/entity/' || result_qid as result,
+            'http://www.wikidata.org/entity/Q100' as season, '2008 FIFA Club World Cup' as season_label, null::varchar as season_label_mul,
+            'http://www.wikidata.org/entity/Q200' as competition, 'FIFA Club World Cup' as competition_label, null::varchar as competition_label_mul,
+            winner_qid as winner_label, null::varchar as winner_label_mul, null::varchar as related,
+            '2008-12-11T00:00:00Z' as start_date, '2008-12-21T00:00:00Z' as end_date, null::varchar as point_in_time,
+            date '2026-12-06' as load_date)
+    expect:
+      rows:
+        - {season_id: Q100, winner_id: Q1}
+        - {season_id: Q100, winner_id: Q4}
+
+  - name: a_snapshot_from_before_the_result_column_still_builds
+    model: stg_wikidata__season_winner
+    given:
+      - input: source('wikidata', 'season_winner')
+        format: sql
+        rows: |
+          select 'http://www.wikidata.org/entity/Q100' as season, '2008 FIFA Club World Cup' as season_label, null::varchar as season_label_mul,
+            'http://www.wikidata.org/entity/Q200' as competition, 'FIFA Club World Cup' as competition_label, null::varchar as competition_label_mul,
+            'http://www.wikidata.org/entity/Q1' as winner, 'Q1' as winner_label, null::varchar as winner_label_mul, null::varchar as related,
+            null::varchar as "of", '2008-12-11T00:00:00Z' as start_date, '2008-12-21T00:00:00Z' as end_date, null::varchar as point_in_time,
+            date '2026-12-06' as load_date
+    expect:
+      rows:
+        - {season_id: Q100, winner_id: Q1}

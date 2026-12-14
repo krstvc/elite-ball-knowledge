@@ -236,6 +236,7 @@ models:
       - {name: team_id, data_type: varchar, description: "The team careers are recorded on (dim_team), which can differ from winner_id: see the model's SQL", data_tests: [{relationships: {arguments: {to: ref('dim_team'), field: team_id}}}]}
       - {name: competition_id, data_type: varchar, description: "dim_competition ID (e.g. en.1) when match data covers this season"}
       - {name: season, data_type: varchar, description: "openfootball season (e.g. 2023-24, 2022) when match data covers it"}
+      - {name: is_contested, data_type: boolean, description: "Another team is recorded as winning the same edition of a competition that almost always has one winner, and this team is not singled out as the real one (top of the final table, the competition's usual gender, the season named after the competition). Usually a mistake on Wikidata; fct_person_honour leaves it out", data_tests: [not_null]}
 
   - name: fct_person_honour
     description: A person's share of an honour. via = winner (won it themselves), player (at the winning club for the whole season, or in a lineup of the winning national team in that tournament) or coach (head coach of the winning team at season end). Club shares are derived from career spells, so approximate; national-team shares need lineups (all World Cups).
